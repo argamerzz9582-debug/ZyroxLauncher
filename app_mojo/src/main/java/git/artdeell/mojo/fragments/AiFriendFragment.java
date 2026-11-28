@@ -769,12 +769,13 @@ public class AiFriendFragment extends Fragment implements StateListener {
         MojoApplication.sExecutorService.execute(new Runnable() {
             @Override
             public void run() {
-                final String diag;
+                String computed;
                 try {
-                    diag = modelMgr.getRuntimeBridge().getRuntimeDiagnostic(mManager.getConfigStore());
+                    computed = modelMgr.getRuntimeBridge().getRuntimeDiagnostic(mManager.getConfigStore());
                 } catch (RuntimeException e) {
-                    diag = "GGUF header validator ready";
+                    computed = "GGUF header validator ready";
                 }
+                final String diag = computed;
                 Tools.MAIN_HANDLER.post(new Runnable() {
                     @Override
                     public void run() {
