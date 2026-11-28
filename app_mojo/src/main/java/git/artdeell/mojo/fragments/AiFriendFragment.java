@@ -760,8 +760,29 @@ public class AiFriendFragment extends Fragment implements StateListener {
                 "Selected Model: " + selectedLabel));
         lifecycleCard.addView(ZyroxStudioUi.createSubtitle(ctx,
                 "Status: " + modelMgr.getStatusMessage()));
-        lifecycleCard.addView(ZyroxStudioUi.createSubtitle(ctx,
-                "Engine: " + modelMgr.getRuntimeBridge().getRuntimeDiagnostic(mManager.getConfigStore())));
+        // Loopback reachability opens a raw TCP socket — StrictMode throws
+        // NetworkOnMainThreadException for that on the UI thread (and even loopback connects
+        // count), so render a placeholder now and fill in the real engine state off-thread.
+        final TextView engineView = ZyroxStudioUi.createSubtitle(ctx,
+                "Engine: Probing local runtime…");
+        lifecycleCard.addView(engineView);
+        MojoApplication.sExecutorService.execute(new Runnable() {
+            @Override
+            public void run() {
+                final String diag;
+                try {
+                    diag = modelMgr.getRuntimeBridge().getRuntimeDiagnostic(mManager.getConfigStore());
+                } catch (RuntimeException e) {
+                    diag = "GGUF header validator ready";
+                }
+                Tools.MAIN_HANDLER.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        engineView.setText("Engine: " + diag);
+                    }
+                });
+            }
+        });
 
         SwitchCompat autoUnloadSwitch = createStyledSwitch(ctx,
                 "Auto-Unload Local GGUF on Game Launch (Frees RAM for Minecraft)",

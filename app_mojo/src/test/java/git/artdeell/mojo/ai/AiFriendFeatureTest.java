@@ -459,6 +459,34 @@ public class AiFriendFeatureTest {
         assertTrue(safe.contains("[REDACTED]"));
     }
 
+    @Test
+    public void loopbackLlamaProbe_neverThrowsAndReportsReachabilityStrictly() throws Exception {
+        // Regression: NetworkOnMainThreadException is a RuntimeException, not IOException —
+        // the UI-thread guard must short-circuit before any Socket.connect can escape.
+        // On the host JVM Looper.getMainLooper() is null (returnDefaultValues), so the
+        // guard reports "not main thread" and the probe runs for real here.
+        assertFalse(LlamaCppRuntimeBridge.isLoopbackLlamaServerReachable(0, 50));
+        assertFalse(LlamaCppRuntimeBridge.isLoopbackLlamaServerReachable(65536, 50));
+        assertFalse(LlamaCppRuntimeBridge.isLoopbackLlamaServerReachable(-8080, 50));
+
+        try (ServerSocket server = new ServerSocket(0)) {
+            int openPort = server.getLocalPort();
+            assertTrue("Expected open loopback port to be reachable",
+                    LlamaCppRuntimeBridge.isLoopbackLlamaServerReachable(openPort, 500));
+            assertTrue("Expected closed loopback port to be unreachable",
+                    !LlamaCppRuntimeBridge.isLoopbackLlamaServerReachable(openPort + 1 > 65535
+                            ? openPort - 1 : openPort + 1, 50));
+        }
+
+        // getRuntimeDiagnostic (the exact AiFriendFragment.onCreateView crash path) must
+        // always return a non-empty engine string without propagating any runtime error.
+        AiFriendConfigStore store = new AiFriendConfigStore(tmp.newFolder("diag_store"));
+        LlamaCppRuntimeBridge bridge = new LlamaCppRuntimeBridge(tmp.newFolder("runtime_bridge"));
+        String diag = bridge.getRuntimeDiagnostic(store);
+        assertNotNull(diag);
+        assertFalse(diag.trim().isEmpty());
+    }
+
     // =========================================================================
     // Test Helpers
     // =========================================================================

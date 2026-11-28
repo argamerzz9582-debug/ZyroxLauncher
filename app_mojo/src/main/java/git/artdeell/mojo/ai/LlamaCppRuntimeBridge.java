@@ -1,5 +1,6 @@
 package git.artdeell.mojo.ai;
 
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -399,10 +400,24 @@ public final class LlamaCppRuntimeBridge {
 
     public static boolean isLoopbackLlamaServerReachable(int port, int timeoutMs) {
         if (port < 1 || port > 65535) return false;
+        // NetworkOnMainThreadException extends RuntimeException (NOT IOException), so a socket
+        // probe on the UI thread would escape any catch below and crash the launcher shell.
+        // StrictMode fires for loopback connects too — never probe from the main looper.
+        if (isOnAndroidMainThread()) return false;
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), Math.max(80, timeoutMs));
             return true;
-        } catch (IOException ignored) {
+        } catch (IOException | RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    /** {@code true} only when running on Android's main looper; host-JVM tests always get {@code false}. */
+    private static boolean isOnAndroidMainThread() {
+        try {
+            Looper main = Looper.getMainLooper();
+            return main != null && Looper.myLooper() == main;
+        } catch (Throwable ignored) {
             return false;
         }
     }
@@ -418,6 +433,9 @@ public final class LlamaCppRuntimeBridge {
                                               @NonNull List<ChatHistoryEntry> contextTurns,
                                               @NonNull String userPrompt) {
         if (port < 1 || port > 65535) return null;
+        // Same UI-thread guard as the reachability probe: NetworkOnMainThreadException is a
+        // RuntimeException, so never let a synchronous loopback connect run on the main looper.
+        if (isOnAndroidMainThread()) return null;
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress("127.0.0.1", port), 300);
             socket.setSoTimeout(25_000);
