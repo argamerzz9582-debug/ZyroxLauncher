@@ -2,6 +2,11 @@
 
 All notable changes to **Zyrox Launcher** are documented in this file.
 
+## [2.10.1] — 2026-11-28
+
+### Fixed
+- **AI Friend Studio launch crash (`NetworkOnMainThreadException`):** opening the *Local GGUF* brain pane no longer runs a raw loopback `Socket.connect()` on the UI thread during `onCreateView`. `LlamaCppRuntimeBridge` now short-circuits loopback probes on the Android main looper (and catches `RuntimeException` as a safety net), while the `Engine:` diagnostic renders a placeholder and fills in from a background worker. Regression-covered by `loopbackLlamaProbe_neverThrowsAndReportsReachabilityStrictly`.
+
 ## [2.10.0] — 2026-11-28
 
 ### Added
