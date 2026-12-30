@@ -521,7 +521,13 @@ public final class RuntimeDriverStoreDialog {
                 if (!ZyroxHttpClient.isStrictHttpsUrl(url)) continue;
                 long size = a.has("size") && !a.get("size").isJsonNull()
                         ? a.get("size").getAsLong() : 0L;
-                String cleanName = name.replace(".tar.xz", "");
+                String cleanName = name.replace(".tar.xz", "")
+                        .replace('\0', '_')
+                        .replace('/', '_')
+                        .replace('\\', '_')
+                        .replace("..", "_")
+                        .trim();
+                if (cleanName.isEmpty() || ".".equals(cleanName)) continue;
                 String label = cleanName
                         + (relTag.isEmpty() ? "" : " [" + relTag + "]")
                         + (size > 0 ? " • " + ZyroxStudioUi.formatBytes(size) : "");

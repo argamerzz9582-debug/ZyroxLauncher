@@ -16,26 +16,49 @@ const { BotActionExecutor } = require('./actions');
 /**
  * Zyrox AI Friend — Minecraft Companion Bot Bridge Worker (`zyrox-bot-bridge.js`).
  *
- * Listens on TCP (default `0.0.0.0:25580`) for NDJSON control frames from `ZyroxLauncher`
+ * Listens on TCP (default `127.0.0.1:25580`) for NDJSON control frames from `ZyroxLauncher`
  * (`CompanionBotBridgeClient.java`) and manages an in-world Mineflayer player entity across:
  *   1. Singleplayer Open-to-LAN Worlds
  *   2. Zyrox Self-Hosted `ZYX-XXXX` Rooms (via `zyrox-tunnel-adapter.js`)
  *   3. Saved Offline (`online-mode=false`) and Online (`online-mode=true` via Microsoft device code) Servers
  */
 function createBridgeServer(options = {}) {
-  const bindHost = options.bindHost || process.env.ZYROX_BRIDGE_BIND || '0.0.0.0';
+  const bindHost = options.bindHost || process.env.ZYROX_BRIDGE_BIND || '127.0.0.1';
   const bindPort = Number.parseInt(options.bindPort ?? process.env.ZYROX_BRIDGE_PORT ?? '25580', 10);
   const expectedToken = options.bridgeToken ?? process.env.ZYROX_BRIDGE_TOKEN ?? '';
   const botFactory = options.botFactory || createMineflayerBotSession;
+  const maxClients = Math.max(1, Number.parseInt(options.maxClients ?? process.env.ZYROX_BRIDGE_MAX_CLIENTS ?? '16', 10) || 16);
+  const handshakeTimeoutMs = Math.max(100, Number.parseInt(options.handshakeTimeoutMs ?? process.env.ZYROX_BRIDGE_HANDSHAKE_TIMEOUT_MS ?? '10000', 10) || 10000);
 
   const connectedClients = new Set();
   let activeSession = null;
+  let sessionGeneration = 0;
 
   function broadcastEvent(frame) {
     for (const client of connectedClients) {
       if (client.authenticated) {
         sendNdjsonFrame(client.socket, frame);
       }
+    }
+  }
+
+  function sendToInitiator(frame, initiatorClient) {
+    if (
+      initiatorClient &&
+      initiatorClient.authenticated &&
+      initiatorClient.socket &&
+      !initiatorClient.socket.destroyed &&
+      initiatorClient.socket.writable
+    ) {
+      sendNdjsonFrame(initiatorClient.socket, frame);
+      return;
+    }
+    const authed = [];
+    for (const client of connectedClients) {
+      if (client.authenticated) authed.push(client);
+    }
+    if (authed.length === 1) {
+      sendNdjsonFrame(authed[0].socket, frame);
     }
   }
 
@@ -56,6 +79,7 @@ function createBridgeServer(options = {}) {
   }
 
   async function shutdownActiveBot(reason = 'dismissed') {
+    sessionGeneration += 1;
     if (!activeSession) return;
     const prev = activeSession;
     activeSession = null;
@@ -63,8 +87,9 @@ function createBridgeServer(options = {}) {
     broadcastEvent(currentBotStateFrame(`Bot disconnected (${reason})`));
   }
 
-  async function handleSummonCommand(cmd) {
+  async function handleSummonCommand(cmd, initiatorClient) {
     await shutdownActiveBot('replacing_session');
+    const myGen = sessionGeneration;
 
     const botUsername = String(cmd.botUsername || 'ZyroxBuddy').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'ZyroxBuddy';
     const authMode = cmd.authMode === 'microsoft' ? 'microsoft' : 'offline';
@@ -76,30 +101,43 @@ function createBridgeServer(options = {}) {
     let connectHost = String(cmd.host || '127.0.0.1').trim();
     let connectPort = Number.parseInt(cmd.port || 25565, 10);
     let displayEndpoint = `${connectHost}:${connectPort}`;
+    let createdSession = null;
 
-    // If a Zyrox Self-Hosted room code is supplied without a local loopback port, open a native ZYX tunnel
-    if (cmd.zyroxRoomCode && (!connectHost || connectHost === '' || connectPort <= 0 || cmd.targetMode === 'ZYROX_SELF_HOSTED')) {
-      if (connectHost !== '127.0.0.1' || connectPort <= 0) {
-        tunnel = await openLocalZyroxTunnel(String(cmd.zyroxRoomCode));
-        connectHost = tunnel.localHost;
-        connectPort = tunnel.localPort;
-        displayEndpoint = `${tunnel.shortCode} (${tunnel.remoteHost}:${tunnel.remotePort})`;
+    const emitEvent = (eventFrame) => {
+      if (eventFrame && eventFrame.type === 'microsoft_auth_prompt') {
+        sendToInitiator(eventFrame, initiatorClient);
+      } else {
+        broadcastEvent(eventFrame);
       }
-    }
-
-    broadcastEvent({
-      type: 'bot_state',
-      state: 'CONNECTING',
-      botUsername,
-      endpoint: displayEndpoint,
-      activeAction: defaultAction,
-      health: 20,
-      food: 20,
-      detail: `Joining ${displayEndpoint} (${authMode} auth)...`,
-    });
+    };
 
     try {
-      activeSession = await botFactory({
+      // If a Zyrox Self-Hosted room code is supplied without a local loopback port, open a native ZYX tunnel
+      if (cmd.zyroxRoomCode && (!connectHost || connectHost === '' || connectPort <= 0 || cmd.targetMode === 'ZYROX_SELF_HOSTED')) {
+        if (connectHost !== '127.0.0.1' || connectPort <= 0) {
+          tunnel = await openLocalZyroxTunnel(String(cmd.zyroxRoomCode));
+          if (myGen !== sessionGeneration) {
+            tunnel.close();
+            return;
+          }
+          connectHost = tunnel.localHost;
+          connectPort = tunnel.localPort;
+          displayEndpoint = `${tunnel.shortCode} (${tunnel.remoteHost}:${tunnel.remotePort})`;
+        }
+      }
+
+      broadcastEvent({
+        type: 'bot_state',
+        state: 'CONNECTING',
+        botUsername,
+        endpoint: displayEndpoint,
+        activeAction: defaultAction,
+        health: 20,
+        food: 20,
+        detail: `Joining ${displayEndpoint} (${authMode} auth)...`,
+      });
+
+      const session = await botFactory({
         host: connectHost,
         port: connectPort,
         displayEndpoint,
@@ -109,26 +147,47 @@ function createBridgeServer(options = {}) {
         ownerUsername,
         defaultAction,
         tunnel,
-        emitEvent: broadcastEvent,
+        emitEvent,
         onDisconnected: (why) => {
-          if (activeSession && activeSession.tunnel) {
-            activeSession.tunnel.close();
+          if (tunnel) {
+            tunnel.close();
+          }
+          if (myGen !== sessionGeneration || !createdSession || activeSession !== createdSession) {
+            return;
           }
           activeSession = null;
           broadcastEvent(currentBotStateFrame(why || 'Disconnected from server'));
         },
       });
+      createdSession = session;
+
+      if (myGen !== sessionGeneration) {
+        await session.close('superseded_by_newer_session');
+        return;
+      }
+      activeSession = session;
     } catch (err) {
       if (tunnel) tunnel.close();
-      activeSession = null;
-      broadcastEvent({
-        type: 'error',
-        message: err.message || 'Failed creating Mineflayer session',
-      });
+      if (myGen === sessionGeneration) {
+        activeSession = null;
+        broadcastEvent({
+          type: 'error',
+          message: (err && err.message) || 'Failed creating Mineflayer session',
+        });
+      }
     }
   }
 
   const server = net.createServer((socket) => {
+    if (connectedClients.size >= maxClients) {
+      sendNdjsonFrame(socket, {
+        type: 'error',
+        message: 'Bridge client limit reached',
+      });
+      socket.destroy();
+      return;
+    }
+
     socket.setNoDelay(true);
     const clientState = {
       socket,
@@ -136,8 +195,35 @@ function createBridgeServer(options = {}) {
     };
     connectedClients.add(clientState);
 
-    socket.on('close', () => connectedClients.delete(clientState));
-    socket.on('error', () => connectedClients.delete(clientState));
+    let handshakeTimer = null;
+    const clearHandshakeTimer = () => {
+      if (handshakeTimer) {
+        clearTimeout(handshakeTimer);
+        handshakeTimer = null;
+      }
+    };
+
+    if (!clientState.authenticated) {
+      handshakeTimer = setTimeout(() => {
+        if (!clientState.authenticated && !socket.destroyed) {
+          sendNdjsonFrame(socket, {
+            type: 'error',
+            message: 'Handshake timeout',
+          });
+          socket.destroy();
+        }
+      }, handshakeTimeoutMs);
+      if (typeof handshakeTimer.unref === 'function') {
+        handshakeTimer.unref();
+      }
+    }
+
+    const cleanupClient = () => {
+      clearHandshakeTimer();
+      connectedClients.delete(clientState);
+    };
+    socket.on('close', cleanupClient);
+    socket.on('error', cleanupClient);
 
     attachNdjsonReader(
       socket,
@@ -154,6 +240,7 @@ function createBridgeServer(options = {}) {
             return;
           }
           clientState.authenticated = true;
+          clearHandshakeTimer();
           sendNdjsonFrame(socket, {
             type: 'hello_ack',
             version: PROTOCOL_VERSION,
@@ -183,7 +270,7 @@ function createBridgeServer(options = {}) {
         }
 
         if (type === 'summon') {
-          await handleSummonCommand(frame);
+          await handleSummonCommand(frame, clientState);
           return;
         }
 
@@ -272,6 +359,16 @@ async function createMineflayerBotSession(cfg) {
   const Vec3 = require('vec3');
 
   let spawned = false;
+  let closed = false;
+
+  function notifyDisconnected(why) {
+    if (closed) return;
+    closed = true;
+    spawned = false;
+    executor.stopCurrentTasks();
+    cfg.onDisconnected(why);
+  }
+
   const botOptions = {
     host: cfg.host,
     port: cfg.port,
@@ -320,6 +417,7 @@ async function createMineflayerBotSession(cfg) {
   }
 
   bot.once('spawn', () => {
+    if (closed) return;
     spawned = true;
     executor.executeAction(cfg.defaultAction, cfg.ownerUsername);
     cfg.emitEvent(buildStateFrame(`Spawned in ${cfg.displayEndpoint}`));
@@ -357,8 +455,7 @@ async function createMineflayerBotSession(cfg) {
       cfg.authMode === 'offline' && /verify username|unauthenticated|encryption|multiplayer/i.test(reasonStr)
         ? ' (Server requires online-mode Microsoft authentication — switch Bot Auth to Microsoft Account in Zyrox AI Friend)'
         : '';
-    executor.stopCurrentTasks();
-    cfg.onDisconnected(`Kicked: ${reasonStr}${authHint}`);
+    notifyDisconnected(`Kicked: ${reasonStr}${authHint}`);
   });
 
   bot.on('error', (err) => {
@@ -369,11 +466,7 @@ async function createMineflayerBotSession(cfg) {
   });
 
   bot.on('end', (reason) => {
-    if (spawned) {
-      spawned = false;
-      executor.stopCurrentTasks();
-      cfg.onDisconnected(`Disconnected (${reason || 'end'})`);
-    }
+    notifyDisconnected(`Disconnected (${reason || 'end'})`);
   });
 
   return {
@@ -391,6 +484,7 @@ async function createMineflayerBotSession(cfg) {
       return buildStateFrame(detail);
     },
     async close(reason) {
+      closed = true;
       spawned = false;
       executor.stopCurrentTasks();
       try {

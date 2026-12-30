@@ -17,7 +17,7 @@ static def getDateSeconds() {
 }
 
 def getVersionName = {
-    return "2.10.1"
+    return "2.10.2"
 }
 
 def getCFApiKey = {
@@ -371,8 +371,8 @@ dependencies {
     // Modern official Maven Central replacements for removed legacy local JARs:
     // (gson-2.8.6.jar, ExagearApacheCommons.jar, exp4j-0.4.9-SNAPSHOT.jar)
     implementation 'com.google.code.gson:gson:2.11.0'
-    implementation 'commons-io:commons-io:2.11.0'
-    implementation 'org.apache.commons:commons-compress:1.21'
+    implementation 'commons-io:commons-io:2.18.0'
+    implementation 'org.apache.commons:commons-compress:1.27.1'
     implementation 'net.objecthunter:exp4j:0.4.8'
 
     // HTTP/2 multiplexed connection pooling & QR control profile encoding/decoding

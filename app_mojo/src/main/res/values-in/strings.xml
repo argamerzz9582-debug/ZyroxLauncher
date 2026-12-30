@@ -38,7 +38,7 @@
     <string name="mcl_setting_title_ignore_notch">Abaikan notch</string>
     <string name="mcl_setting_subtitle_ignore_notch">Mengabaikan notch dan memperluas layar ke bawahnya.\nMemberikanmu pengalaman yang lebih luas.</string>
     <string name="mcl_setting_title_resolution_scaler">Pengskala resolusi</string>
-    <string name="mcl_setting_subtitle_resolution_scaler">Membolehkanmu menurunkan resolusi permainan. 100% berarti resolusi penuh.</string>
+    <string name="mcl_setting_subtitle_resolution_scaler">Membolehkanmu menurunkan resolusi permainan. 100%% berarti resolusi penuh.</string>
     <string name="mcl_setting_title_longpresstrigger">Pemicuan penundaan tekan lama</string>
     <string name="mcl_setting_subtitle_longpresstrigger">Ubah delay tekan lama untuk menghancurkan block dan menjatuhkan item.</string>
     <string name="mcl_setting_title_buttonscale">Penskalaan tombol kontrol</string>

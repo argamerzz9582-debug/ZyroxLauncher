@@ -37,6 +37,7 @@ import git.artdeell.mojo.input.handleview.ControlHandleView;
 import git.artdeell.mojo.input.handleview.EditControlSideDialog;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.mojo.utils.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -223,7 +224,6 @@ public class ControlLayout extends FrameLayout {
 			mLayout = null;
 		}
 
-		System.gc();
 		mapTable.clear();
 
 		// Cleanup buttons only when input layout is null
@@ -257,6 +257,7 @@ public class ControlLayout extends FrameLayout {
 
 	//CONTROL BUTTON
 	public void addControlButton(ControlData controlButton) {
+		if (mLayout == null || mLayout.mControlDataList == null) return;
 		pushUndoSnapshot();
 		mLayout.mControlDataList.add(controlButton);
 		addControlView(controlButton);
@@ -277,6 +278,7 @@ public class ControlLayout extends FrameLayout {
 
 	// CONTROL DRAWER
 	public void addDrawer(ControlDrawerData drawerData){
+		if (mLayout == null || mLayout.mDrawerDataList == null) return;
 		pushUndoSnapshot();
 		mLayout.mDrawerDataList.add(drawerData);
 		addDrawerView();
@@ -332,6 +334,7 @@ public class ControlLayout extends FrameLayout {
 
 	// JOYSTICK BUTTON
 	public void addJoystickButton(ControlJoystickData data){
+		if (mLayout == null || mLayout.mJoystickDataList == null) return;
 		pushUndoSnapshot();
 		mLayout.mJoystickDataList.add(data);
 		addJoystickView(data);
@@ -354,10 +357,6 @@ public class ControlLayout extends FrameLayout {
 		for(ControlInterface button : getButtonChildren()){
 			removeView(button.getControlView());
 		}
-
-		System.gc();
-		//i wanna be sure that all the removed Views will be removed after a reload
-		//because if frames will slowly go down after many control changes it will be warm and bad
 	}
 
 	public void saveLayout(String path) throws Exception {
@@ -525,6 +524,7 @@ public class ControlLayout extends FrameLayout {
     @RequiresApi(30)
     private boolean isKeyboardShown() {
         WindowInsets windowInsets = getRootWindowInsets();
+        if (windowInsets == null) return false;
         Insets imeInsets = windowInsets.getInsets(WindowInsets.Type.ime());
         return imeInsets.bottom != 0 || imeInsets.left != 0 || imeInsets.top != 0 || imeInsets.right != 0;
     }
@@ -549,8 +549,8 @@ public class ControlLayout extends FrameLayout {
         }
         if(isKeyboardHidden){
 			if(mControlDialog.disappearLayer()){
-				mActionRow.setFollowedButton(null);
-				mHandleView.hide();
+				if(mActionRow != null) mActionRow.setFollowedButton(null);
+				if(mHandleView != null) mHandleView.hide();
 			}
 		}
 		return true;
@@ -617,7 +617,8 @@ public class ControlLayout extends FrameLayout {
 	}
 
 	public String saveToDirectory(String name) throws Exception{
-		String jsonPath = Tools.CTRLMAP_PATH + "/" + name + ".json";
+		File targetFile = FileUtils.resolveInsideDirectory(new File(Tools.CTRLMAP_PATH), name + ".json");
+		String jsonPath = targetFile.getAbsolutePath();
 		saveLayout(jsonPath);
 		return jsonPath;
 	}

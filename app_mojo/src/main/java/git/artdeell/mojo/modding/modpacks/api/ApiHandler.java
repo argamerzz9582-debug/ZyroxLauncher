@@ -212,12 +212,21 @@ public class ApiHandler {
         return getFullUrl(headers, url + parseQueries(query), tClass);
     }
 
+    private static String serializeBody(Object body) {
+        if (body == null) return null;
+        return (body instanceof String) ? (String) body : GSON.toJson(body);
+    }
+
     public static <T> T postFullUrl(Map<String, String> headers, String url, T body, Class<T> tClass) {
-        return parseJsonSafe(postRaw(headers, url, body.toString()), tClass);
+        String payload = serializeBody(body);
+        if (payload == null) return null;
+        return parseJsonSafe(postRaw(headers, url, payload), tClass);
     }
 
     public static <T> T postFullUrl(Map<String, String> headers, String url, HashMap<String, Object> query, T body, Class<T> tClass) {
-        return parseJsonSafe(postRaw(headers, url + parseQueries(query), body.toString()), tClass);
+        String payload = serializeBody(body);
+        if (payload == null) return null;
+        return parseJsonSafe(postRaw(headers, url + parseQueries(query), payload), tClass);
     }
 
     private static String urlEncodeUTF8(String input) {

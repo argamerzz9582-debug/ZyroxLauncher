@@ -39,7 +39,7 @@
     <string name="mcl_setting_title_ignore_notch">Ignoriere die Kameraeinkerbung</string>
     <string name="mcl_setting_subtitle_ignore_notch">Ignoriert die Kammeraeinkerbung im Bildschirm und erweitert den Bildschirm unter ihr.\nErmöglicht eine immersivere Erfahrung.</string>
     <string name="mcl_setting_title_resolution_scaler">Auflösungsskallierung</string>
-    <string name="mcl_setting_subtitle_resolution_scaler">Ermöglicht das Verringern der Spielauflösung. 100% entspricht der vollen Auflösung.</string>
+    <string name="mcl_setting_subtitle_resolution_scaler">Ermöglicht das Verringern der Spielauflösung. 100%% entspricht der vollen Auflösung.</string>
     <string name="mcl_setting_title_longpresstrigger">Verzögerung nach langem Drücken des Triggers</string>
     <string name="mcl_setting_subtitle_longpresstrigger">Verzögerung für langes drücken des Triggers für das Zerstören von Blöcken oder fallen lassen von Gegenständen ändern.</string>
     <string name="mcl_setting_title_buttonscale">Größe der Steuerelemente</string>

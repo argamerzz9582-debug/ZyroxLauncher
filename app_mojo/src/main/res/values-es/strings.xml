@@ -38,7 +38,7 @@
     <string name="mcl_setting_title_ignore_notch">Ignorar notch (Para teléfonos con pantalla irregular)</string>
     <string name="mcl_setting_subtitle_ignore_notch">Ignora el notch y extiende la pantalla debajo de él. \nProporciona una experiencia más inmersiva.</string>
     <string name="mcl_setting_title_resolution_scaler">Escalador de resolución</string>
-    <string name="mcl_setting_subtitle_resolution_scaler">Te deja bajar la resolución del juego. 100% es la resolución máxima.</string>
+    <string name="mcl_setting_subtitle_resolution_scaler">Te deja bajar la resolución del juego. 100%% es la resolución máxima.</string>
     <string name="mcl_setting_title_longpresstrigger">Retraso de pulsación larga</string>
     <string name="mcl_setting_subtitle_longpresstrigger">Cambia la duración del retraso para romper bloques y tirar objetos.</string>
     <string name="mcl_setting_title_buttonscale">Escala de botones del control</string>

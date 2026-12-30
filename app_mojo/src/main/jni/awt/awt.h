@@ -29,7 +29,7 @@ extern _Atomic bool isVmConnected;
 extern float inputXRatio;
 extern float inputYRatio;
 
-extern JNIEnv* JNIEnv_InputRuntime;
+JNIEnv* awt_get_runtime_env(void);
 
 void register_methods_clipboard(JNIEnv* env);
 void register_methods_util(JNIEnv* env);

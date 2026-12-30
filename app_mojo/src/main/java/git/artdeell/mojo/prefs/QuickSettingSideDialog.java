@@ -123,7 +123,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
         View shotBtn = mDialogContent.findViewById(R.id.quickBtn_screenshot);
         if (shotBtn != null) {
             shotBtn.setOnClickListener(v -> {
-                mEditor.apply();
+                if (mEditor != null) mEditor.apply();
                 disappear(true);
                 git.artdeell.mojo.game.QuickMacroDialog.triggerScreenshot(v.getContext());
             });
@@ -131,7 +131,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
         View macrosBtn = mDialogContent.findViewById(R.id.quickBtn_macros);
         if (macrosBtn != null) {
             macrosBtn.setOnClickListener(v -> {
-                mEditor.apply();
+                if (mEditor != null) mEditor.apply();
                 disappear(true);
                 git.artdeell.mojo.game.QuickMacroDialog.show(v.getContext());
             });
@@ -139,7 +139,9 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
     }
 
     private void setupListeners() {
-        mEditor = LauncherPreferences.DEFAULT_PREF.edit();
+        if (LauncherPreferences.DEFAULT_PREF != null) {
+            mEditor = LauncherPreferences.DEFAULT_PREF.edit();
+        }
 
         mOriginalGyroEnabled = PREF_ENABLE_GYRO;
         mOriginalGyroXEnabled = PREF_GYRO_INVERT_X;
@@ -445,7 +447,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
     private void setupCancelButton() {
         setStartButtonListener(android.R.string.cancel, v -> cancel());
         setEndButtonListener(android.R.string.ok, v -> {
-            mEditor.apply();
+            if (mEditor != null) mEditor.apply();
             disappear(true);
         });
     }

@@ -54,6 +54,7 @@ public final class CompanionBotBridgeClient {
     @Nullable private final BridgeEventListener listener;
 
     private final Object connLock = new Object();
+    private final Object writeLock = new Object();
     @Nullable private Socket activeSocket;
     @Nullable private OutputStream activeOut;
     private final AtomicBoolean readerRunning = new AtomicBoolean(false);
@@ -215,16 +216,22 @@ public final class CompanionBotBridgeClient {
 
     /** Dismisses the bot from the Minecraft server and closes the control socket cleanly. */
     public void dismissAndClose() {
+        OutputStream out;
         synchronized (connLock) {
-            if (activeOut != null) {
+            out = activeOut;
+        }
+        if (out != null) {
+            synchronized (writeLock) {
                 try {
                     JsonObject bye = new JsonObject();
                     bye.addProperty("type", "dismiss");
                     bye.addProperty("reason", "user_requested");
-                    writeNdjsonFrame(activeOut, bye);
+                    writeNdjsonFrame(out, bye);
                 } catch (IOException ignored) {
                 }
             }
+        }
+        synchronized (connLock) {
             closeSocketLocked();
         }
         updateStatus(BotStatusSnapshot.disconnected(latestStatus.botUsername, "Bot dismissed"));
@@ -275,12 +282,14 @@ public final class CompanionBotBridgeClient {
             readerRunning.set(true);
 
             final Socket boundSocket = socket;
-            executor.execute(new Runnable() {
+            Thread readerThread = new Thread(new Runnable() {
                 @Override
                 public void run() {
                     runReaderLoop(boundSocket, in);
                 }
-            });
+            }, "ZyroxBotBridgeReader");
+            readerThread.setDaemon(true);
+            readerThread.start();
         }
     }
 
@@ -338,10 +347,12 @@ public final class CompanionBotBridgeClient {
                     hasPos = true;
                 }
                 String detail = getStr(obj, "detail", state.badgeText);
+                String msaUri = state == BotConnectionState.AUTH_REQUIRED ? latestStatus.msaVerificationUri : null;
+                String msaCode = state == BotConnectionState.AUTH_REQUIRED ? latestStatus.msaUserCode : null;
                 updateStatus(new BotStatusSnapshot(
                         state, botName, endpoint, activeAction, health, food,
                         x, y, z, hasPos, detail,
-                        latestStatus.msaVerificationUri, latestStatus.msaUserCode
+                        msaUri, msaCode
                 ));
             } else if ("microsoft_auth_prompt".equals(type)) {
                 String uri = getStr(obj, "verificationUri", "https://www.microsoft.com/link");
@@ -378,8 +389,9 @@ public final class CompanionBotBridgeClient {
                 String detail = getStr(obj, "detail", "");
                 // Update snapshot's activeAction so HUD pills reflect live bot task immediately
                 BotStatusSnapshot prev = latestStatus;
+                BotAction nextActiveAction = "FAILED".equalsIgnoreCase(status) ? prev.activeAction : action;
                 updateStatus(new BotStatusSnapshot(
-                        prev.state, prev.botUsername, prev.endpoint, action,
+                        prev.state, prev.botUsername, prev.endpoint, nextActiveAction,
                         prev.health, prev.food, prev.blockX, prev.blockY, prev.blockZ,
                         prev.hasPosition, detail.isEmpty() ? prev.detail : detail,
                         prev.msaVerificationUri, prev.msaUserCode
@@ -408,11 +420,17 @@ public final class CompanionBotBridgeClient {
     }
 
     private void sendFrame(@NonNull JsonObject frame) throws IOException {
+        OutputStream out;
+        Socket sock;
         synchronized (connLock) {
-            if (activeOut == null || activeSocket == null || activeSocket.isClosed()) {
-                throw new IOException("Bridge socket is not connected");
-            }
-            writeNdjsonFrame(activeOut, frame);
+            out = activeOut;
+            sock = activeSocket;
+        }
+        if (out == null || sock == null || sock.isClosed()) {
+            throw new IOException("Bridge socket is not connected");
+        }
+        synchronized (writeLock) {
+            writeNdjsonFrame(out, frame);
         }
     }
 

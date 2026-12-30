@@ -34,11 +34,28 @@ public class SpeedCalculator {
      */
     public double feed(long bytes) {
         long millis = System.currentTimeMillis();
-        long deltaBytes = bytes - mLastBytes;
+        if (mLastMillis == 0L) {
+            mLastBytes = bytes;
+            mLastMillis = millis;
+            return 0d;
+        }
         long deltaMillis = millis - mLastMillis;
+        if (deltaMillis <= 0L) {
+            if (deltaMillis < 0L) {
+                mLastBytes = bytes;
+                mLastMillis = millis;
+            }
+            double dLength = mPreviousInputs.length;
+            return (mSum + (dLength / 2d)) / dLength;
+        }
+        long deltaBytes = bytes - mLastBytes;
         mLastBytes = bytes;
         mLastMillis = millis;
         double speed = (double)deltaBytes / ((double)deltaMillis / 1000d);
+        if (!Double.isFinite(speed)) {
+            double dLength = mPreviousInputs.length;
+            return (mSum + (dLength / 2d)) / dLength;
+        }
         return addToAverage(speed);
     }
 }

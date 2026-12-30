@@ -15,8 +15,16 @@ import git.artdeell.mojo.multirt.Runtime;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 import git.artdeell.mojo.prefs.*;
+import git.artdeell.mojo.security.LogRedactor;
 
 public class JREUtils {
+    private static final Set<String> BLOCKED_CUSTOM_ENV_KEYS = new HashSet<>(Arrays.asList(
+            "LD_PRELOAD",
+            "LD_LIBRARY_PATH",
+            "JAVA_TOOL_OPTIONS",
+            "_JAVA_OPTIONS",
+            "JDK_JAVA_OPTIONS"
+    ));
     public static void redirectAndPrintJRELog() {
         Log.v("jrelog","Log starts here");
         new Thread(new Runnable(){
@@ -64,15 +72,25 @@ public class JREUtils {
 
     private static void overrideEnvVars(Map<String, String> envMap) throws IOException {
         File customEnvFile = new File(Tools.DIR_GAME_HOME, "custom_env.txt");
-        if(!customEnvFile.exists() || !customEnvFile.isFile()) return;
-        BufferedReader reader = new BufferedReader(new FileReader(customEnvFile));
-        String line;
-        while ((line = reader.readLine()) != null) {
-            // Not use split() as only split first one
-            int index = line.indexOf("=");
-            envMap.put(line.substring(0, index), line.substring(index + 1));
+        if (!customEnvFile.exists() || !customEnvFile.isFile()) return;
+        try (BufferedReader reader = new BufferedReader(new FileReader(customEnvFile))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+                // Not use split() as only split first one
+                int index = trimmed.indexOf('=');
+                if (index <= 0) continue;
+                String key = trimmed.substring(0, index).trim();
+                if (key.isEmpty()) continue;
+                if (BLOCKED_CUSTOM_ENV_KEYS.contains(key.toUpperCase(Locale.ROOT))) {
+                    Log.w("JREUtils", "Blocked unsafe custom_env.txt override for key: " + key);
+                    continue;
+                }
+                String value = trimmed.substring(index + 1);
+                envMap.put(key, value);
+            }
         }
-        reader.close();
     }
 
     public static void setupFfmpegEnv(Context ctx, Map<String, String> envMap) {
@@ -95,7 +113,7 @@ public class JREUtils {
         overrideEnvVars(envMap);
 
         for (Map.Entry<String, String> env : envMap.entrySet()) {
-            Logger.appendToLog("Added custom env: " + env.getKey() + "=" + env.getValue());
+            Logger.appendToLog("Added custom env: " + LogRedactor.redact(env.getKey() + "=" + env.getValue()));
             try {
                 Os.setenv(env.getKey(), env.getValue(), true);
             }catch (NullPointerException exception){

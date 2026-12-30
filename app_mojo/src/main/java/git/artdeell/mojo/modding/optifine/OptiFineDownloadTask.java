@@ -11,7 +11,9 @@ import java.util.regex.Pattern;
 public class OptiFineDownloadTask implements MoJsonExtras.DoneListener {
     private static final Pattern sGameVersionPattern = Pattern.compile("([0-9]+)\\.([0-9]+)\\.?([0-9]+)?");
     private final OptiFineUtils.OptiFineVersion mOptiFineVersion;
+    private static final long DOWNLOAD_TIMEOUT_MS = 10L * 60L * 1000L;
     private final Object mDownloadLock = new Object();
+    private boolean mDone = false;
     private Throwable mDownloaderThrowable;
 
     public OptiFineDownloadTask(OptiFineUtils.OptiFineVersion mOptiFineVersion) {
@@ -54,19 +56,33 @@ public class OptiFineDownloadTask implements MoJsonExtras.DoneListener {
         if(versionMeta == null) return false;
         try {
             synchronized (mDownloadLock) {
+                mDone = false;
+                mDownloaderThrowable = null;
                 new MoJsonDownloader().start(null, versionMeta, gameVersion, this);
-                mDownloadLock.wait();
+                long deadline = System.currentTimeMillis() + DOWNLOAD_TIMEOUT_MS;
+                while (!mDone) {
+                    long remaining = deadline - System.currentTimeMillis();
+                    if (remaining <= 0L) {
+                        mDownloaderThrowable = new java.util.concurrent.TimeoutException(
+                                "Timed out waiting for OptiFine base version download");
+                        break;
+                    }
+                    mDownloadLock.wait(remaining);
+                }
             }
-        }catch (InterruptedException e) {
-            e.printStackTrace();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            mDownloaderThrowable = e;
+            return false;
         }
-        return mDownloaderThrowable == null;
+        return mDone && mDownloaderThrowable == null;
     }
 
     @Override
     public void onDownloadDone(File[] classpath) {
         synchronized (mDownloadLock) {
             mDownloaderThrowable = null;
+            mDone = true;
             mDownloadLock.notifyAll();
         }
     }
@@ -75,6 +91,7 @@ public class OptiFineDownloadTask implements MoJsonExtras.DoneListener {
     public void onDownloadFailed(Throwable throwable) {
         synchronized (mDownloadLock) {
             mDownloaderThrowable = throwable;
+            mDone = true;
             mDownloadLock.notifyAll();
         }
     }

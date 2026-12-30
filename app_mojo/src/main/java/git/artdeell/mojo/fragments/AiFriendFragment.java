@@ -1,5 +1,6 @@
 package git.artdeell.mojo.fragments;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.R;
@@ -115,8 +117,13 @@ public class AiFriendFragment extends Fragment implements StateListener {
                         }
                     });
 
+    private static final long RUNTIME_DIAG_CACHE_TTL_MS = 2000L;
+
     private AiFriendManager mManager;
     private int mActiveTab = TAB_BRAIN_MODELS;
+    private final AtomicBoolean mRuntimeDiagInFlight = new AtomicBoolean(false);
+    private volatile String mCachedRuntimeDiag = null;
+    private volatile long mCachedRuntimeDiagTimeMs = 0L;
 
     // Top live status badges & tab buttons
     private TextView mBadgeProvider;
@@ -763,27 +770,38 @@ public class AiFriendFragment extends Fragment implements StateListener {
         // Loopback reachability opens a raw TCP socket — StrictMode throws
         // NetworkOnMainThreadException for that on the UI thread (and even loopback connects
         // count), so render a placeholder now and fill in the real engine state off-thread.
+        final long nowMs = System.currentTimeMillis();
+        final String cachedDiag = mCachedRuntimeDiag;
+        final boolean cacheFresh = cachedDiag != null
+                && (nowMs - mCachedRuntimeDiagTimeMs) < RUNTIME_DIAG_CACHE_TTL_MS;
         final TextView engineView = ZyroxStudioUi.createSubtitle(ctx,
-                "Engine: Probing local runtime…");
+                cacheFresh ? ("Engine: " + cachedDiag) : "Engine: Probing local runtime…");
         lifecycleCard.addView(engineView);
-        MojoApplication.sExecutorService.execute(new Runnable() {
-            @Override
-            public void run() {
-                String computed;
-                try {
-                    computed = modelMgr.getRuntimeBridge().getRuntimeDiagnostic(mManager.getConfigStore());
-                } catch (RuntimeException e) {
-                    computed = "GGUF header validator ready";
-                }
-                final String diag = computed;
-                Tools.MAIN_HANDLER.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        engineView.setText("Engine: " + diag);
+        if (!cacheFresh && mRuntimeDiagInFlight.compareAndSet(false, true)) {
+            MojoApplication.sExecutorService.execute(new Runnable() {
+                @Override
+                public void run() {
+                    String computed;
+                    try {
+                        computed = modelMgr.getRuntimeBridge().getRuntimeDiagnostic(mManager.getConfigStore());
+                    } catch (RuntimeException e) {
+                        computed = "GGUF header validator ready";
+                    } finally {
+                        mRuntimeDiagInFlight.set(false);
                     }
-                });
-            }
-        });
+                    final String diag = computed;
+                    mCachedRuntimeDiag = diag;
+                    mCachedRuntimeDiagTimeMs = System.currentTimeMillis();
+                    Tools.MAIN_HANDLER.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isAdded() || !engineView.isAttachedToWindow()) return;
+                            engineView.setText("Engine: " + diag);
+                        }
+                    });
+                }
+            });
+        }
 
         SwitchCompat autoUnloadSwitch = createStyledSwitch(ctx,
                 "Auto-Unload Local GGUF on Game Launch (Frees RAM for Minecraft)",
@@ -1745,7 +1763,8 @@ public class AiFriendFragment extends Fragment implements StateListener {
         mManager.fetchLiveModelsAsync(anonymousProviderId, new ResultCallback<List<String>>() {
             @Override
             public void onSuccess(@NonNull final List<String> models) {
-                if (!isAdded()) return;
+                Activity act = getActivity();
+                if (!isAdded() || act == null || act.isFinishing() || act.isDestroyed()) return;
                 if (models.isEmpty()) {
                     Toast.makeText(ctx, "No chat models returned by " + title, Toast.LENGTH_LONG).show();
                     return;
@@ -1926,7 +1945,8 @@ public class AiFriendFragment extends Fragment implements StateListener {
                 Tools.MAIN_HANDLER.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (!isAdded()) return;
+                        Activity act = getActivity();
+                        if (!isAdded() || act == null || act.isFinishing() || act.isDestroyed()) return;
                         if (found.isEmpty()) {
                             Toast.makeText(ctx, "No Open-to-LAN broadcasts detected yet.", Toast.LENGTH_LONG).show();
                             return;
@@ -1987,7 +2007,8 @@ public class AiFriendFragment extends Fragment implements StateListener {
                 new ResultCallback<AiTurnResponse>() {
                     @Override
                     public void onSuccess(@NonNull AiTurnResponse turn) {
-                        if (!isAdded()) return;
+                        Activity act = getActivity();
+                        if (!isAdded() || act == null || act.isFinishing() || act.isDestroyed()) return;
                         String msg = "Model: " + OnlineFreeApiLlmProvider.shortenModelId(turn.modelUsed)
                                 + " (" + turn.latencyMs + " ms)\n"
                                 + "Action: " + turn.action.name() + "\n"
@@ -2002,7 +2023,8 @@ public class AiFriendFragment extends Fragment implements StateListener {
 
                     @Override
                     public void onError(@NonNull String message) {
-                        if (!isAdded()) return;
+                        Activity act = getActivity();
+                        if (!isAdded() || act == null || act.isFinishing() || act.isDestroyed()) return;
                         new AlertDialog.Builder(ctx)
                                 .setTitle("AI Brain Test Failed")
                                 .setMessage(LogRedactor.redact(message))
@@ -2026,14 +2048,14 @@ public class AiFriendFragment extends Fragment implements StateListener {
 
             @Override
             public void onError(@NonNull String message) {
-                if (isAdded()) {
-                    new AlertDialog.Builder(ctx)
-                            .setTitle("Companion Bot Bridge")
-                            .setMessage(message)
-                            .setPositiveButton("OK", null)
-                            .show();
-                    refreshAllUi();
-                }
+                Activity act = getActivity();
+                if (!isAdded() || act == null || act.isFinishing() || act.isDestroyed()) return;
+                new AlertDialog.Builder(ctx)
+                        .setTitle("Companion Bot Bridge")
+                        .setMessage(message)
+                        .setPositiveButton("OK", null)
+                        .show();
+                refreshAllUi();
             }
         });
     }

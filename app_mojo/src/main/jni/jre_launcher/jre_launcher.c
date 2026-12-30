@@ -101,12 +101,20 @@ void vm_hinter_free(vm_hinter_t* hinter, bool hasJavaAgents) {
     }
 }
 
-static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring* vmpath, heap_str_array* vmargs, bool hasJavaAgents) {
+static bool initializeJavaVM(java_vm_t* java_vm, JNIEnv *env, jstring vmpath, heap_str_array* vmargs, bool hasJavaAgents) {
     char* fail_msg;
 #define FAIL(msg) {fail_msg = msg; goto fail;}
 
     const char* jvm_path = (*env)->GetStringUTFChars(env, vmpath, NULL);
-    if(!loadJavaVM(java_vm, jvm_path)) {
+    if(jvm_path == NULL) {
+        hstr_free(vmargs);
+        throwException(env, STAGE_LOAD_RUNTIME, JNI_ERR, "Failed to read JVM path");
+        return false;
+    }
+    bool loaded = loadJavaVM(java_vm, jvm_path);
+    (*env)->ReleaseStringUTFChars(env, vmpath, jvm_path);
+    if(!loaded) {
+        hstr_free(vmargs);
         throwException(env, STAGE_LOAD_RUNTIME, JNI_ERR, dlerror());
         return false;
     }
@@ -185,9 +193,8 @@ static void prepareSignalHandlers() {
         // For some reason Android specifically checks if you set SIGSEGV to SIG_DFL.
         // There's probably a good reason for that but the signal handler here is
         // temporary and will be replaced by the Java VM's signal/crash handler.
-        // Work around the warning by using SIG_IGN for SIGSEGV
-        if(sigid == SIGSEGV) clean_sa.sa_handler = SIG_IGN;
-        else clean_sa.sa_handler = SIG_DFL;
+        if(sigid == SIGSEGV) continue;
+        clean_sa.sa_handler = SIG_DFL;
         sigaction(sigid, &clean_sa, NULL);
     }
 }
@@ -222,8 +229,6 @@ Java_git_artdeell_mojo_utils_jre_JavaRunner_nativeLoadJVM(JNIEnv *env, jclass cl
     (*env)->ReleaseStringUTFChars(env, mainClass, mainClassNameBuf);
 
     bool main_result = executeMain(vm_env, mainClassName, vm_appArgs);
-    (*java_vm.vm)->DetachCurrentThread(java_vm.vm);
-    (*java_vm.vm)->DestroyJavaVM(java_vm.vm);
     unloadJavaVM(&java_vm);
     if(!main_result) {
         throwException(env, STAGE_RUN_MAIN, JNI_ERR, "Failed to start the main class. Check latestlog.txt");

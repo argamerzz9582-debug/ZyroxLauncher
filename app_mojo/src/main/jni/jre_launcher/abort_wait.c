@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <jni.h>
 #include <stdlib.h>
+#include <limits.h>
 
 static uint32_t futex_word = 1;
 
@@ -42,21 +43,25 @@ _Noreturn static void callExit() {
 }
 
 static void* abort_wait(void* unused) {
-    syscall(SYS_futex, &futex_word, FUTEX_WAIT, 1, NULL);
+    while (__atomic_load_n(&futex_word, __ATOMIC_ACQUIRE) == 1) {
+        syscall(SYS_futex, &futex_word, FUTEX_WAIT, 1, NULL);
+    }
     callExit();
     return NULL;
 }
 
 void setup_abort_wait() {
     pthread_t abort_thread;
-    pthread_create(&abort_thread, NULL, abort_wait, NULL);
+    if (pthread_create(&abort_thread, NULL, abort_wait, NULL) == 0) {
+        pthread_detach(abort_thread);
+    }
 }
 
 _Noreturn void abort_call(int code, bool is_signal) {
     abort_info.code = code;
     abort_info.is_signal = is_signal;
-    futex_word = 0;
-    syscall(SYS_futex, &futex_word, FUTEX_WAKE, NULL);
+    __atomic_store_n(&futex_word, 0, __ATOMIC_RELEASE);
+    syscall(SYS_futex, &futex_word, FUTEX_WAKE, INT_MAX);
     while(true) {}
 }
 

@@ -46,6 +46,8 @@ class BotActionExecutor {
     this.ownerUsername = 'Player';
     this.loopTimer = null;
     this.taskBusy = false;
+    this.taskGen = 0;
+    this.goalReachedHandler = null;
   }
 
   setOwner(ownerUsername) {
@@ -55,9 +57,22 @@ class BotActionExecutor {
   }
 
   stopCurrentTasks() {
+    this.taskGen += 1;
     if (this.loopTimer) {
       clearInterval(this.loopTimer);
       this.loopTimer = null;
+    }
+    if (this.goalReachedHandler) {
+      try {
+        if (typeof this.bot.removeListener === 'function') {
+          this.bot.removeListener('goal_reached', this.goalReachedHandler);
+        } else if (typeof this.bot.off === 'function') {
+          this.bot.off('goal_reached', this.goalReachedHandler);
+        }
+      } catch (_) {
+        // Safe cleanup if bot disconnected mid-action
+      }
+      this.goalReachedHandler = null;
     }
     this.taskBusy = false;
     try {
@@ -167,12 +182,16 @@ class BotActionExecutor {
     const pos = target.position;
     this.emitActionUpdate('COME_HERE', 'STARTED', `Moving to (${Math.round(pos.x)}, ${Math.round(pos.y)}, ${Math.round(pos.z)})`);
     this.bot.pathfinder.setGoal(new this.plugins.goals.GoalNear(pos.x, pos.y, pos.z, 1.5), false);
-    this.bot.once('goal_reached', () => {
-      if (this.activeAction === 'COME_HERE') {
+    const myGen = this.taskGen;
+    const handler = () => {
+      this.goalReachedHandler = null;
+      if (this.taskGen === myGen && this.activeAction === 'COME_HERE') {
         this.activeAction = 'IDLE';
         this.emitActionUpdate('COME_HERE', 'COMPLETED', `Arrived beside ${this.ownerUsername}`);
       }
-    });
+    };
+    this.goalReachedHandler = handler;
+    this.bot.once('goal_reached', handler);
   }
 
   startGuard() {
@@ -217,6 +236,7 @@ class BotActionExecutor {
 
     const stepHarvest = async () => {
       if (this.activeAction !== 'GATHER_WOOD' || this.taskBusy || !this.bot.entity) return;
+      const myGen = this.taskGen;
       this.taskBusy = true;
       try {
         const logBlock = this.bot.findBlock({
@@ -225,21 +245,28 @@ class BotActionExecutor {
         });
         if (!logBlock) {
           this.emitActionUpdate('GATHER_WOOD', 'FAILED', 'No log blocks found within 32 blocks');
+          this.stopCurrentTasks();
           this.activeAction = 'FOLLOW';
           this.startFollow();
           return;
         }
         await this.equipToolMatching('axe');
+        if (this.taskGen !== myGen) return;
         if (this.bot.collectBlock) {
           await this.bot.collectBlock.collect(logBlock);
+          if (this.taskGen !== myGen) return;
           this.emitActionUpdate('GATHER_WOOD', 'STARTED', `Collected ${logBlock.name}`);
         } else {
           await this.digBlockWithPathfinder(logBlock);
         }
       } catch (err) {
-        this.emitActionUpdate('GATHER_WOOD', 'FAILED', err.message || 'Could not reach log block');
+        if (this.taskGen === myGen) {
+          this.emitActionUpdate('GATHER_WOOD', 'FAILED', err.message || 'Could not reach log block');
+        }
       } finally {
-        this.taskBusy = false;
+        if (this.taskGen === myGen) {
+          this.taskBusy = false;
+        }
       }
     };
 
@@ -253,6 +280,7 @@ class BotActionExecutor {
 
     const stepMine = async () => {
       if (this.activeAction !== 'MINE_ORES' || this.taskBusy || !this.bot.entity) return;
+      const myGen = this.taskGen;
       this.taskBusy = true;
       try {
         const oreBlock = this.bot.findBlock({
@@ -264,21 +292,28 @@ class BotActionExecutor {
         });
         if (!oreBlock) {
           this.emitActionUpdate('MINE_ORES', 'FAILED', 'No exposed ore blocks within 28 blocks');
+          this.stopCurrentTasks();
           this.activeAction = 'FOLLOW';
           this.startFollow();
           return;
         }
         await this.equipToolMatching('pickaxe');
+        if (this.taskGen !== myGen) return;
         if (this.bot.collectBlock) {
           await this.bot.collectBlock.collect(oreBlock);
+          if (this.taskGen !== myGen) return;
           this.emitActionUpdate('MINE_ORES', 'STARTED', `Mined ${oreBlock.name}`);
         } else {
           await this.digBlockWithPathfinder(oreBlock);
         }
       } catch (err) {
-        this.emitActionUpdate('MINE_ORES', 'FAILED', err.message || 'Could not mine ore block');
+        if (this.taskGen === myGen) {
+          this.emitActionUpdate('MINE_ORES', 'FAILED', err.message || 'Could not mine ore block');
+        }
       } finally {
-        this.taskBusy = false;
+        if (this.taskGen === myGen) {
+          this.taskBusy = false;
+        }
       }
     };
 
@@ -292,6 +327,7 @@ class BotActionExecutor {
 
     const attemptTorch = async () => {
       if (this.activeAction !== 'PLACE_TORCHES' || this.taskBusy || !this.bot.entity) return;
+      const myGen = this.taskGen;
       this.taskBusy = true;
       try {
         const torchItem = this.bot.inventory.items().find(
@@ -299,6 +335,7 @@ class BotActionExecutor {
         );
         if (!torchItem) {
           this.emitActionUpdate('PLACE_TORCHES', 'FAILED', 'Out of torches in bot inventory — drop me some torches!');
+          this.stopCurrentTasks();
           this.activeAction = 'FOLLOW';
           this.startFollow();
           return;
@@ -313,7 +350,9 @@ class BotActionExecutor {
         const lightLevel = atFeet && typeof atFeet.light === 'number' ? atFeet.light : 0;
         if (below && below.boundingBox === 'block' && atFeet && atFeet.name === 'air' && lightLevel <= 7) {
           await this.bot.equip(torchItem, 'hand');
+          if (this.taskGen !== myGen) return;
           await this.bot.placeBlock(below, new Vec3(0, 1, 0));
+          if (this.taskGen !== myGen) return;
           this.emitActionUpdate('PLACE_TORCHES', 'COMPLETED', `Placed torch at (${feetPos.x}, ${feetPos.y}, ${feetPos.z})`);
         }
 
@@ -328,7 +367,9 @@ class BotActionExecutor {
       } catch (_) {
         // Non-fatal placement collision; retry on next tick
       } finally {
-        this.taskBusy = false;
+        if (this.taskGen === myGen) {
+          this.taskBusy = false;
+        }
       }
     };
 

@@ -35,9 +35,13 @@ static void create_affinity_set() {
         bigcore_format_cpu_path(path_buffer, corecnt);
         int corefreqfd = open(path_buffer, O_RDONLY);
         if(corefreqfd != -1) {
-            ssize_t read_count = read(corefreqfd, freq_buffer, FREQ_MAX);
+            ssize_t read_count = read(corefreqfd, freq_buffer, FREQ_MAX - 1);
             close(corefreqfd);
-            freq_buffer[read_count] = 0;
+            if(read_count <= 0) {
+                corecnt++;
+                continue;
+            }
+            freq_buffer[read_count] = '\0';
             core_freq = strtoul(freq_buffer, &discard, 10);
             if(core_freq >= max_freq) {
                 max_freq = core_freq;
@@ -50,8 +54,10 @@ static void create_affinity_set() {
     }
     printf("bigcore: big CPU number is %u, frequency %lu Hz\n", big_core_id, max_freq);
     CPU_ZERO(&bigcore_affinity_set);
-    CPU_SET_S(big_core_id, CPU_SETSIZE, &bigcore_affinity_set);
-    has_affinity_set = true;
+    if(big_core_id < CPU_SETSIZE * 8) {
+        CPU_SET_S(big_core_id, CPU_SETSIZE, &bigcore_affinity_set);
+        has_affinity_set = true;
+    }
 }
 
 void make_big_core_affine() {

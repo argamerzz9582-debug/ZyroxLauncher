@@ -452,6 +452,10 @@ public class Downloader {
                 if (resp.code() != HttpURLConnection.HTTP_PARTIAL || resp.body() == null) {
                     return false;
                 }
+                String contentRange = resp.header("Content-Range");
+                if (contentRange == null || !contentRange.startsWith("bytes " + currentLength + "-")) {
+                    return false;
+                }
                 checkQueueControl();
                 try (InputStream inputStream = resp.body().byteStream();
                      FileOutputStream outputStream = new FileOutputStream(file, true)) {
@@ -468,6 +472,10 @@ public class Downloader {
             connection.connect();
             int responseCode = connection.getResponseCode();
             if (responseCode != HttpURLConnection.HTTP_PARTIAL) {
+                return false;
+            }
+            String contentRange = connection.getHeaderField("Content-Range");
+            if (contentRange == null || !contentRange.startsWith("bytes " + currentLength + "-")) {
                 return false;
             }
             checkQueueControl();
@@ -497,7 +505,7 @@ public class Downloader {
             if (response >= 400) {
                 return -1L;
             }
-            return connection.getContentLengthLong();
+            return DownloadUtils.getContentLengthLongCompat(connection);
         } finally {
             connection.disconnect();
         }

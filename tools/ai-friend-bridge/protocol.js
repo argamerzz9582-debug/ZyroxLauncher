@@ -73,17 +73,18 @@ function verifyBridgeToken(expectedToken, providedToken) {
  */
 function attachNdjsonReader(stream, onFrame, onFrameError) {
   let buffer = '';
+  let inOversizedFrame = false;
   stream.on('data', (chunk) => {
     buffer += chunk.toString('utf8');
-    if (buffer.length > MAX_LINE_BYTES * 2) {
-      buffer = '';
-      if (onFrameError) onFrameError(new Error('NDJSON frame exceeded 16 KB safety cap'));
-      return;
-    }
     let newlineIdx;
     while ((newlineIdx = buffer.indexOf('\n')) !== -1) {
-      const line = buffer.slice(0, newlineIdx).replace(/\r$/, '').trim();
+      const rawLine = buffer.slice(0, newlineIdx);
       buffer = buffer.slice(newlineIdx + 1);
+      if (inOversizedFrame) {
+        inOversizedFrame = false;
+        continue;
+      }
+      const line = rawLine.replace(/\r$/, '').trim();
       if (!line) continue;
       if (Buffer.byteLength(line, 'utf8') > MAX_LINE_BYTES) {
         if (onFrameError) onFrameError(new Error('Oversized NDJSON line ignored'));
@@ -92,10 +93,21 @@ function attachNdjsonReader(stream, onFrame, onFrameError) {
       try {
         const parsed = JSON.parse(line);
         if (parsed && typeof parsed === 'object') {
-          onFrame(parsed);
+          Promise.resolve()
+            .then(() => onFrame(parsed))
+            .catch((err) => {
+              if (onFrameError) onFrameError(err);
+            });
         }
       } catch (err) {
         if (onFrameError) onFrameError(err);
+      }
+    }
+    if (Buffer.byteLength(buffer, 'utf8') > MAX_LINE_BYTES) {
+      buffer = '';
+      if (!inOversizedFrame) {
+        inOversizedFrame = true;
+        if (onFrameError) onFrameError(new Error('NDJSON frame exceeded 16 KB safety cap'));
       }
     }
   });

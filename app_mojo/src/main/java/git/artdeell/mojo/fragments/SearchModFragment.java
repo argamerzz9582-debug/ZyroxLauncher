@@ -99,9 +99,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             new git.artdeell.mojo.contracts.OpenDocumentWithExtension("mrpack", "zip"),
             uri -> {
                 if (uri == null || getContext() == null) return;
-                Context context = getContext();
-                ContentResolver contentResolver = context.getContentResolver();
-                MojoApplication.sExecutorService.execute(() -> performLocalInstall(uri, context, contentResolver));
+                Context appContext = getContext().getApplicationContext();
+                ContentResolver contentResolver = appContext.getContentResolver();
+                MojoApplication.sExecutorService.execute(() -> performLocalInstall(uri, appContext, contentResolver));
             });
 
     public void triggerLocalImport() {

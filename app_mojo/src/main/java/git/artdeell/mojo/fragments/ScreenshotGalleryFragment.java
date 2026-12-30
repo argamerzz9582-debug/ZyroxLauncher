@@ -362,7 +362,7 @@ public class ScreenshotGalleryFragment extends Fragment {
     private void shareScreenshot(@NonNull File file) {
         try {
             Context ctx = requireContext();
-            String auth = ctx.getPackageName() + ".provider";
+            String auth = ctx.getPackageName() + ".fileprovider";
             Uri uri = FileProvider.getUriForFile(ctx, auth, file);
             Intent share = new Intent(Intent.ACTION_SEND);
             share.setType("image/png");

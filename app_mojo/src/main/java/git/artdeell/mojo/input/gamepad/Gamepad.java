@@ -43,7 +43,9 @@ import fr.spse.gamepad_remapper.Settings;
 public class Gamepad implements PlatformGrabListener, GamepadHandler {
 
     /* Sensitivity, adjusted according to screen size */
-    private final double mSensitivityFactor = (1.4 * (1080f/ currentDisplayMetrics.heightPixels));
+    private final double mSensitivityFactor = (currentDisplayMetrics != null && currentDisplayMetrics.heightPixels > 0)
+            ? (1.4 * (1080f / currentDisplayMetrics.heightPixels))
+            : 1.0;
 
     private final GamepadJoystick mLeftJoystick;
     private int mCurrentJoystickDirection = DIRECTION_NONE;

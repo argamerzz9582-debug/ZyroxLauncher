@@ -80,7 +80,7 @@ public final class AiFriendOverlayController implements StateListener {
     private final Runnable mHideBannerRunnable = new Runnable() {
         @Override
         public void run() {
-            if (mFloatingReplyBanner != null) {
+            if (isActivityAlive() && mFloatingReplyBanner != null) {
                 mFloatingReplyBanner.setVisibility(View.GONE);
             }
         }
@@ -199,9 +199,13 @@ public final class AiFriendOverlayController implements StateListener {
         mPillRoot.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
+    private boolean isActivityAlive() {
+        return !mActivity.isFinishing() && !mActivity.isDestroyed();
+    }
+
     @Override
     public void onAiFriendStateChanged() {
-        if (mActivity.isFinishing()) return;
+        if (!isActivityAlive()) return;
         syncPillState();
     }
 
@@ -230,7 +234,7 @@ public final class AiFriendOverlayController implements StateListener {
     }
 
     public void showReplyBanner(@NonNull String titlePrefix, @NonNull String message) {
-        if (mFloatingReplyBanner == null || mInEditorMode) return;
+        if (!isActivityAlive() || mFloatingReplyBanner == null || mInEditorMode) return;
         Tools.MAIN_HANDLER.removeCallbacks(mHideBannerRunnable);
         mFloatingReplyBanner.setText(titlePrefix + ": " + message);
         mFloatingReplyBanner.setVisibility(View.VISIBLE);
@@ -242,7 +246,7 @@ public final class AiFriendOverlayController implements StateListener {
      * Avoids auto-showing the soft keyboard so 1-tap tactical chips never disturb gameplay focus!
      */
     public void showQuickCommandDialog(@Nullable final String currentServerAddress) {
-        if (mActivity.isFinishing()) return;
+        if (!isActivityAlive()) return;
 
         // If the player is connected to a multiplayer server and savedServerAddress is blank, prefill it helpfully
         if (currentServerAddress != null && !currentServerAddress.trim().isEmpty()) {
@@ -316,6 +320,7 @@ public final class AiFriendOverlayController implements StateListener {
                     mManager.dispatchQuickActionAsync(act, null, new ResultCallback<String>() {
                         @Override
                         public void onSuccess(@NonNull String summary) {
+                            if (!isActivityAlive()) return;
                             showReplyBanner(cfg.botUsername + " [" + act.shortChipLabel + "]", summary);
                         }
 
@@ -398,11 +403,13 @@ public final class AiFriendOverlayController implements StateListener {
                     mManager.summonBotAsync(new ResultCallback<ResolvedTarget>() {
                         @Override
                         public void onSuccess(@NonNull ResolvedTarget target) {
+                            if (!isActivityAlive()) return;
                             showReplyBanner("Summoning", target.displaySummary);
                         }
 
                         @Override
                         public void onError(@NonNull String message) {
+                            if (!isActivityAlive()) return;
                             Toast.makeText(mActivity, message, Toast.LENGTH_LONG).show();
                         }
                     });
@@ -451,6 +458,7 @@ public final class AiFriendOverlayController implements StateListener {
                 mManager.sendPromptAsync(text, null, new ResultCallback<AiTurnResponse>() {
                     @Override
                     public void onSuccess(@NonNull AiTurnResponse turn) {
+                        if (!isActivityAlive()) return;
                         showReplyBanner(
                                 cfg.botUsername + " [" + turn.action.shortChipLabel.toUpperCase(Locale.ROOT) + "]",
                                 turn.say);
@@ -458,6 +466,7 @@ public final class AiFriendOverlayController implements StateListener {
 
                     @Override
                     public void onError(@NonNull String message) {
+                        if (!isActivityAlive()) return;
                         showReplyBanner("AI Friend Error", message);
                     }
                 });

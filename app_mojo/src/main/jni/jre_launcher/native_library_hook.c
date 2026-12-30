@@ -106,6 +106,7 @@ bool installClassLoaderHooks(JNIEnv *env, JNIEnv* vm_env) {
             hookMethod.fnPtr = hook_NativeLibraries_load;
         }else {
             throwException(env, STAGE_FIND_HOOKS, JNI_ERR, "Cannot find hook target.");
+            return false;
         }
     }
     jint result = (*vm_env)->RegisterNatives(vm_env, hookClass, &hookMethod, 1);

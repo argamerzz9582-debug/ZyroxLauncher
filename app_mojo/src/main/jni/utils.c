@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
+#include <stdint.h>
 
 #include "log.h"
 
@@ -20,7 +21,13 @@ static inline void hstr_free_part(heap_str_array* arr, jint start, jint end) {
 
 heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
     jint num_entries = (*env)->GetArrayLength(env, jstringArray), i = 0;
-    heap_str_array* ret_array = (heap_str_array*) malloc(sizeof(heap_str_array*) + num_entries * sizeof(const char*));
+    if(num_entries < 0 || (size_t)num_entries > (SIZE_MAX - sizeof(heap_str_array)) / sizeof(const char*)) {
+        return NULL;
+    }
+    heap_str_array* ret_array = (heap_str_array*) malloc(sizeof(heap_str_array) + (size_t)num_entries * sizeof(const char*));
+    if(ret_array == NULL) {
+        return NULL;
+    }
 
     (*env)->PushLocalFrame(env, num_entries);
     for(i = 0; i < num_entries; i++) {
@@ -41,6 +48,7 @@ heap_str_array* hstr_from_jni(JNIEnv *env, jobjectArray jstringArray) {
     return ret_array;
 
     fail:
+    (*env)->PopLocalFrame(env, NULL);
     hstr_free_part(ret_array, 0, i);
     return NULL;
 }
@@ -83,13 +91,18 @@ JNIEXPORT void JNICALL Java_git_artdeell_mojo_utils_JREUtils_setLdLibraryPath(JN
 	android_update_LD_LIBRARY_PATH_t android_update_LD_LIBRARY_PATH;
 	
 	void *libdl_handle = dlopen("libdl.so", RTLD_LAZY);
+	if (libdl_handle == NULL) {
+		LOGE("Error opening libdl.so: %s", dlerror());
+		return;
+	}
 	void *updateLdLibPath = dlsym(libdl_handle, "android_update_LD_LIBRARY_PATH");
 	if (updateLdLibPath == NULL) {
 		updateLdLibPath = dlsym(libdl_handle, "__loader_android_update_LD_LIBRARY_PATH");
 		if (updateLdLibPath == NULL) {
 			char *dl_error_c = dlerror();
 			LOGE("Error getting symbol android_update_LD_LIBRARY_PATH: %s", dl_error_c);
-			// (*env)->ThrowNew(env, exception_cls, dl_error_c);
+			dlclose(libdl_handle);
+			return;
 		}
 	}
 
@@ -97,8 +110,11 @@ JNIEXPORT void JNICALL Java_git_artdeell_mojo_utils_JREUtils_setLdLibraryPath(JN
 	
 	android_update_LD_LIBRARY_PATH = (android_update_LD_LIBRARY_PATH_t) updateLdLibPath;
 	const char* ldLibPathUtf = (*env)->GetStringUTFChars(env, ldLibraryPath, 0);
-	android_update_LD_LIBRARY_PATH(ldLibPathUtf);
-	(*env)->ReleaseStringUTFChars(env, ldLibraryPath, ldLibPathUtf);
+	if (ldLibPathUtf != NULL) {
+		android_update_LD_LIBRARY_PATH(ldLibPathUtf);
+		(*env)->ReleaseStringUTFChars(env, ldLibraryPath, ldLibPathUtf);
+	}
+	dlclose(libdl_handle);
 }
 
 

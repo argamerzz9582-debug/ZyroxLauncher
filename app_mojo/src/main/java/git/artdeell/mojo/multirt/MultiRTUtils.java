@@ -28,15 +28,28 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MultiRTUtils {
 
-    private static final HashMap<String,Runtime> sCache = new HashMap<>();
+    private static final ConcurrentHashMap<String,Runtime> sCache = new ConcurrentHashMap<>();
 
     private static final File RUNTIME_FOLDER = new File(Tools.MULTIRT_HOME);
+
+    private static File resolveRuntimeDir(String name) throws IOException {
+        if (name == null || name.isEmpty() || name.indexOf('\0') >= 0
+                || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0
+                || ".".equals(name) || "..".equals(name) || name.contains("..")) {
+            throw new IOException("Invalid runtime name");
+        }
+        File resolved = git.artdeell.mojo.utils.FileUtils.resolveInsideDirectory(RUNTIME_FOLDER, name);
+        if (resolved.getCanonicalPath().equals(RUNTIME_FOLDER.getCanonicalPath())) {
+            throw new IOException("Invalid runtime name");
+        }
+        return resolved;
+    }
     private static final String JAVA_VERSION_STR = "JAVA_VERSION=\"";
     private static final String OS_ARCH_STR = "OS_ARCH=\"";
 
@@ -73,12 +86,12 @@ public class MultiRTUtils {
     }
 
     public static void installRuntimeNamed(String nativeLibDir, InputStream runtimeInputStream, String name) throws IOException {
-        File dest = new File(RUNTIME_FOLDER,"/"+name);
+        File dest = resolveRuntimeDir(name);
         if(dest.exists()) FileUtils.deleteDirectory(dest);
         try {
             uncompressTarXZ(runtimeInputStream, dest);
             runtimeInputStream.close();
-            unpack200(nativeLibDir, RUNTIME_FOLDER + "/" + name);
+            unpack200(nativeLibDir, dest.getAbsolutePath());
             read(name);
         } finally {
             ProgressLayout.clearProgress(ProgressLayout.UNPACK_RUNTIME);
@@ -86,7 +99,7 @@ public class MultiRTUtils {
     }
 
     public static void postPrepare(String name) throws IOException {
-        File dest = new File(RUNTIME_FOLDER,"/" + name);
+        File dest = resolveRuntimeDir(name);
         if(!dest.exists()) return;
 
         Runtime runtime = read(name);
@@ -105,15 +118,15 @@ public class MultiRTUtils {
     }
 
     public static void installRuntimeNamedBinpack(InputStream universalFileInputStream, InputStream platformBinsInputStream, String name, String binpackVersion) throws IOException {
-        File dest = new File(RUNTIME_FOLDER,"/"+name);
+        File dest = resolveRuntimeDir(name);
         if(dest.exists()) FileUtils.deleteDirectory(dest);
         try {
             installRuntimeNamedNoRemove(universalFileInputStream, dest);
             installRuntimeNamedNoRemove(platformBinsInputStream, dest);
 
-            unpack200(NATIVE_LIB_DIR, RUNTIME_FOLDER + "/" + name);
+            unpack200(NATIVE_LIB_DIR, dest.getAbsolutePath());
 
-            File binpack_verfile = new File(RUNTIME_FOLDER, "/" + name + "/pojav_version");
+            File binpack_verfile = new File(dest, "pojav_version");
             write(binpack_verfile, binpackVersion, StandardCharsets.UTF_8);
             forceReread(name);
         } finally {
@@ -123,8 +136,8 @@ public class MultiRTUtils {
 
 
     public static String readInternalRuntimeVersion(String name) {
-        File versionFile = new File(RUNTIME_FOLDER,"/" + name + "/pojav_version");
         try {
+            File versionFile = new File(resolveRuntimeDir(name), "pojav_version");
             if (versionFile.exists()) {
                 return Tools.read(versionFile.getAbsolutePath());
             }else{
@@ -137,9 +150,9 @@ public class MultiRTUtils {
     }
 
     public static long readLastUpdateTime(String name) {
-        File lastUpdateTimeFile = new File(RUNTIME_FOLDER, name+"/last_check_time");
-        if(!lastUpdateTimeFile.exists()) return -1;
         try {
+            File lastUpdateTimeFile = new File(resolveRuntimeDir(name), "last_check_time");
+            if(!lastUpdateTimeFile.exists()) return -1;
             return Long.parseLong(Tools.read(lastUpdateTimeFile).trim());
         }catch (IOException | NumberFormatException e) {
             return -1;
@@ -147,14 +160,14 @@ public class MultiRTUtils {
     }
 
     public static void writeLastUpdateTime(String name, long time) {
-        File lastUpdateTimeFile = new File(RUNTIME_FOLDER, name+"/last_check_time");
         try {
+            File lastUpdateTimeFile = new File(resolveRuntimeDir(name), "last_check_time");
             Tools.write(lastUpdateTimeFile, Long.toString(time));
         }catch (IOException ignored) {}
     }
 
     public static void removeRuntimeNamed(String name) throws IOException {
-        File dest = new File(RUNTIME_FOLDER,"/"+name);
+        File dest = resolveRuntimeDir(name);
         if(dest.exists()) {
             FileUtils.deleteDirectory(dest);
             sCache.remove(name);
@@ -162,7 +175,12 @@ public class MultiRTUtils {
     }
 
     public static File getRuntimeHome(String name) {
-        File dest = new File(RUNTIME_FOLDER, name);
+        File dest;
+        try {
+            dest = resolveRuntimeDir(name);
+        } catch (IOException e) {
+            throw new RuntimeException("Invalid runtime name!", e);
+        }
         Log.i("MiltiRTUitls", "Dest exists? "+dest.exists());
         if((!dest.exists()) || MultiRTUtils.forceReread(name).versionString == null) throw new RuntimeException("Selected runtime is broken!");
         return dest;
@@ -176,7 +194,12 @@ public class MultiRTUtils {
     public static Runtime read(String name) {
         Runtime returnRuntime = sCache.get(name);
         if(returnRuntime != null) return returnRuntime;
-        File release = new File(RUNTIME_FOLDER,name+"/release");
+        File release;
+        try {
+            release = new File(resolveRuntimeDir(name), "release");
+        } catch (IOException e) {
+            return new Runtime(name);
+        }
         if(!release.exists()) {
             return new Runtime(name);
         }

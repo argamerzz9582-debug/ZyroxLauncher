@@ -32,17 +32,20 @@ static pthread_t render_thread = 0;
 
 void setup_jni(JNIEnv *env) {
     if(method_GetRGB != NULL) return;
-    class_CTCScreen = (*env)->FindClass(env, "net/java/openjdk/cacio/ctc/CTCScreen");
+    jclass local_CTCScreen = (*env)->FindClass(env, "net/java/openjdk/cacio/ctc/CTCScreen");
     if ((*env)->ExceptionCheck(env) == JNI_TRUE) {
         (*env)->ExceptionClear(env);
-        class_CTCScreen = (*env)->FindClass(env, "com/github/caciocavallosilano/cacio/ctc/CTCScreen");
+        local_CTCScreen = (*env)->FindClass(env, "com/github/caciocavallosilano/cacio/ctc/CTCScreen");
     }
+    assert(local_CTCScreen != NULL);
+    class_CTCScreen = (*env)->NewGlobalRef(env, local_CTCScreen);
+    (*env)->DeleteLocalRef(env, local_CTCScreen);
     assert(class_CTCScreen != NULL);
     method_GetRGB = (*env)->GetStaticMethodID(env, class_CTCScreen, "getCurrentScreenRGB", "()[I");
     assert(method_GetRGB != NULL);
 }
 
-static void* acquire_cacio_screenbuffer(JNIEnv *env, jintArray* rgbArray) {
+static void* acquire_cacio_screenbuffer(JNIEnv *env, jintArray* rgbArray, jsize* arrayLen) {
     *rgbArray = (jintArray) (*env)->CallStaticObjectMethod(
             env,
             class_CTCScreen,
@@ -56,7 +59,19 @@ static void* acquire_cacio_screenbuffer(JNIEnv *env, jintArray* rgbArray) {
         return NULL;
     }
 
-    return (*env)->GetPrimitiveArrayCritical(env, *rgbArray, NULL);
+    *arrayLen = (*env)->GetArrayLength(env, *rgbArray);
+    if (*arrayLen <= 0) {
+        (*env)->DeleteLocalRef(env, *rgbArray);
+        *rgbArray = NULL;
+        return NULL;
+    }
+
+    void* ptr = (*env)->GetPrimitiveArrayCritical(env, *rgbArray, NULL);
+    if (ptr == NULL) {
+        (*env)->DeleteLocalRef(env, *rgbArray);
+        *rgbArray = NULL;
+    }
+    return ptr;
 }
 
 static void release_cacio_screenbuffer(JNIEnv *env, jintArray rgbArray, void* src_buf) {
@@ -79,7 +94,9 @@ static void* render_loop_thread(void* param) {
 
     if (!isVmConnected) {
         pthread_mutex_lock(&vm_wait_mutex);
-        pthread_cond_wait(&vm_wait_cond, &vm_wait_mutex);
+        while (!isVmConnected && is_rendering) {
+            pthread_cond_wait(&vm_wait_cond, &vm_wait_mutex);
+        }
         pthread_mutex_unlock(&vm_wait_mutex);
         // If the VM was not connected but thread shutdown is wanted, then do not proceed,
         // just release and exit.
@@ -97,9 +114,11 @@ static void* render_loop_thread(void* param) {
     while(is_rendering) {
         clock_gettime(CLOCK_MONOTONIC, &frame_now);
         add_nsec(4000000, &frame_now);
-        void* buf = acquire_cacio_screenbuffer(env, &array);
+        jsize array_len = 0;
+        void* buf = acquire_cacio_screenbuffer(env, &array, &array_len);
         if(!buf) continue;
 
+        jint *src = (jint*)buf;
         int32_t res;
         if((res = ANativeWindow_lock(window, &buffer, NULL))) {
             __android_log_print(ANDROID_LOG_ERROR, "AWTRender", "Failed to lock buffer: %"PRIi32, res);
@@ -107,15 +126,19 @@ static void* render_loop_thread(void* param) {
         }
 
         jint *dst = (jint*)buffer.bits;
-        jint *src = (jint*)buf;
 
-        for(int y = 0; y < buffer.height; y++) {
-            memcpy(&dst[y * buffer.stride], &src[y * buffer.width], buffer.width * sizeof(jint));
+        if (buffer.width > 0 && buffer.height > 0 && buffer.stride >= buffer.width) {
+            int max_rows = (int)(array_len / buffer.width);
+            int copy_height = buffer.height < max_rows ? buffer.height : max_rows;
+            for(int y = 0; y < copy_height; y++) {
+                memcpy(&dst[y * buffer.stride], &src[y * buffer.width], (size_t)buffer.width * sizeof(jint));
+            }
         }
 
         ANativeWindow_unlockAndPost(window);
         end:
         release_cacio_screenbuffer(env, array, src);
+        (*env)->DeleteLocalRef(env, array);
         clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &frame_now, NULL);
     }
 
@@ -148,6 +171,9 @@ Java_git_artdeell_mojo_awt_AWTBridge_nativeBeginRendering(JNIEnv *env,
                                                                                jint bridge_width,
                                                                                jint bridge_height) {
     ANativeWindow *window = ANativeWindow_fromSurface(env, surface);
+    if (window == NULL) {
+        return;
+    }
     ANativeWindow_setBuffersGeometry(window, CANVAS_WIDTH, CANVAS_HEIGHT, AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM);
     if(render_thread) {
         render_loop_shutdown();
@@ -160,35 +186,44 @@ JNIEXPORT void JNICALL
 Java_git_artdeell_mojo_awt_AWTBridge_nativeMoveWindow(JNIEnv *env,
                                                                            jclass clazz, jint xoff,
                                                                            jint yoff) {
-    if (JNIEnv_InputRuntime == NULL) {
-        if (runtimeVM == NULL) {
-            return;
-        } else {
-            (*runtimeVM)->AttachCurrentThreadAsDaemon(runtimeVM, &JNIEnv_InputRuntime, NULL);
-        }
+    JNIEnv *rt_env = awt_get_runtime_env();
+    if (rt_env == NULL) {
+        return;
     }
     if(field_y == NULL) {
-        class_Frame = (*JNIEnv_InputRuntime)->FindClass(JNIEnv_InputRuntime, "java/awt/Frame");
-        method_GetFrames = (*JNIEnv_InputRuntime)->GetStaticMethodID(JNIEnv_InputRuntime, class_Frame, "getFrames", "()[Ljava/awt/Frame;");
-        method_GetBounds = (*JNIEnv_InputRuntime)->GetMethodID(JNIEnv_InputRuntime, class_Frame, "getBounds", "(Ljava/awt/Rectangle;)Ljava/awt/Rectangle;");
-        method_SetBounds = (*JNIEnv_InputRuntime)->GetMethodID(JNIEnv_InputRuntime, class_Frame, "setBounds", "(Ljava/awt/Rectangle;)V");
-        class_Rectangle = (*JNIEnv_InputRuntime)->FindClass(JNIEnv_InputRuntime, "java/awt/Rectangle");
-        constructor_Rectangle = (*JNIEnv_InputRuntime)->GetMethodID(JNIEnv_InputRuntime, class_Rectangle, "<init>", "()V");
-        field_x = (*JNIEnv_InputRuntime)->GetFieldID(JNIEnv_InputRuntime, class_Rectangle, "x", "I");
-        field_y = (*JNIEnv_InputRuntime)->GetFieldID(JNIEnv_InputRuntime, class_Rectangle, "y", "I");
+        jclass local_Frame = (*rt_env)->FindClass(rt_env, "java/awt/Frame");
+        if (local_Frame == NULL) {
+            (*rt_env)->ExceptionClear(rt_env);
+            return;
+        }
+        class_Frame = (*rt_env)->NewGlobalRef(rt_env, local_Frame);
+        (*rt_env)->DeleteLocalRef(rt_env, local_Frame);
+        method_GetFrames = (*rt_env)->GetStaticMethodID(rt_env, class_Frame, "getFrames", "()[Ljava/awt/Frame;");
+        method_GetBounds = (*rt_env)->GetMethodID(rt_env, class_Frame, "getBounds", "(Ljava/awt/Rectangle;)Ljava/awt/Rectangle;");
+        method_SetBounds = (*rt_env)->GetMethodID(rt_env, class_Frame, "setBounds", "(Ljava/awt/Rectangle;)V");
+        jclass local_Rectangle = (*rt_env)->FindClass(rt_env, "java/awt/Rectangle");
+        if (local_Rectangle == NULL) {
+            (*rt_env)->ExceptionClear(rt_env);
+            return;
+        }
+        class_Rectangle = (*rt_env)->NewGlobalRef(rt_env, local_Rectangle);
+        (*rt_env)->DeleteLocalRef(rt_env, local_Rectangle);
+        constructor_Rectangle = (*rt_env)->GetMethodID(rt_env, class_Rectangle, "<init>", "()V");
+        field_x = (*rt_env)->GetFieldID(rt_env, class_Rectangle, "x", "I");
+        field_y = (*rt_env)->GetFieldID(rt_env, class_Rectangle, "y", "I");
     }
-    jobject rectangle = (*JNIEnv_InputRuntime)->NewObject(JNIEnv_InputRuntime, class_Rectangle, constructor_Rectangle);
-    jobjectArray frames = (*JNIEnv_InputRuntime)->CallStaticObjectMethod(JNIEnv_InputRuntime, class_Frame, method_GetFrames);
-    for(jsize i = 0; i < (*JNIEnv_InputRuntime)->GetArrayLength(JNIEnv_InputRuntime, frames); i++) {
-        jobject frame = (*JNIEnv_InputRuntime)->GetObjectArrayElement(JNIEnv_InputRuntime, frames, i);
-        (*JNIEnv_InputRuntime)->CallObjectMethod(JNIEnv_InputRuntime, frame, method_GetBounds, rectangle);
-        (*JNIEnv_InputRuntime)->SetIntField(JNIEnv_InputRuntime, rectangle, field_x, (*JNIEnv_InputRuntime)->GetIntField(JNIEnv_InputRuntime, rectangle, field_x) + xoff);
-        (*JNIEnv_InputRuntime)->SetIntField(JNIEnv_InputRuntime, rectangle, field_y, (*JNIEnv_InputRuntime)->GetIntField(JNIEnv_InputRuntime, rectangle, field_y) + yoff);
-        (*JNIEnv_InputRuntime)->CallVoidMethod(JNIEnv_InputRuntime, frame, method_SetBounds, rectangle);
-        (*JNIEnv_InputRuntime)->DeleteLocalRef(JNIEnv_InputRuntime, frame);
+    jobject rectangle = (*rt_env)->NewObject(rt_env, class_Rectangle, constructor_Rectangle);
+    jobjectArray frames = (*rt_env)->CallStaticObjectMethod(rt_env, class_Frame, method_GetFrames);
+    for(jsize i = 0; i < (*rt_env)->GetArrayLength(rt_env, frames); i++) {
+        jobject frame = (*rt_env)->GetObjectArrayElement(rt_env, frames, i);
+        (*rt_env)->CallObjectMethod(rt_env, frame, method_GetBounds, rectangle);
+        (*rt_env)->SetIntField(rt_env, rectangle, field_x, (*rt_env)->GetIntField(rt_env, rectangle, field_x) + xoff);
+        (*rt_env)->SetIntField(rt_env, rectangle, field_y, (*rt_env)->GetIntField(rt_env, rectangle, field_y) + yoff);
+        (*rt_env)->CallVoidMethod(rt_env, frame, method_SetBounds, rectangle);
+        (*rt_env)->DeleteLocalRef(rt_env, frame);
     }
-    (*JNIEnv_InputRuntime)->DeleteLocalRef(JNIEnv_InputRuntime, rectangle);
-    (*JNIEnv_InputRuntime)->DeleteLocalRef(JNIEnv_InputRuntime, frames);
+    (*rt_env)->DeleteLocalRef(rt_env, rectangle);
+    (*rt_env)->DeleteLocalRef(rt_env, frames);
 }
 
 JNIEXPORT void JNICALL

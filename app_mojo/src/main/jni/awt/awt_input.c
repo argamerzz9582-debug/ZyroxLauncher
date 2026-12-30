@@ -9,27 +9,27 @@ jclass class_CTCAndroidInput;
 jmethodID method_ReceiveInput;
 
 static void invokeReceiveInput(jint type, jint i1, jint i2, jint i3, jint i4) {
-    if (JNIEnv_InputRuntime == NULL) {
-        if (runtimeVM == NULL) {
-            return;
-        } else {
-            (*runtimeVM)->AttachCurrentThreadAsDaemon(runtimeVM, &JNIEnv_InputRuntime, NULL);
-        }
+    JNIEnv *rt_env = awt_get_runtime_env();
+    if (rt_env == NULL) {
+        return;
     }
 
     if (method_ReceiveInput == NULL) {
-        class_CTCAndroidInput = (*JNIEnv_InputRuntime)->FindClass(JNIEnv_InputRuntime, "net/java/openjdk/cacio/ctc/CTCAndroidInput");
-        if ((*JNIEnv_InputRuntime)->ExceptionCheck(JNIEnv_InputRuntime) == JNI_TRUE) {
-            (*JNIEnv_InputRuntime)->ExceptionClear(JNIEnv_InputRuntime);
-            class_CTCAndroidInput = (*JNIEnv_InputRuntime)->FindClass(JNIEnv_InputRuntime, "com/github/caciocavallosilano/cacio/ctc/CTCAndroidInput");
+        jclass local_CTCAndroidInput = (*rt_env)->FindClass(rt_env, "net/java/openjdk/cacio/ctc/CTCAndroidInput");
+        if ((*rt_env)->ExceptionCheck(rt_env) == JNI_TRUE) {
+            (*rt_env)->ExceptionClear(rt_env);
+            local_CTCAndroidInput = (*rt_env)->FindClass(rt_env, "com/github/caciocavallosilano/cacio/ctc/CTCAndroidInput");
         }
+        assert(local_CTCAndroidInput != NULL);
+        class_CTCAndroidInput = (*rt_env)->NewGlobalRef(rt_env, local_CTCAndroidInput);
+        (*rt_env)->DeleteLocalRef(rt_env, local_CTCAndroidInput);
         assert(class_CTCAndroidInput != NULL);
-        method_ReceiveInput = (*JNIEnv_InputRuntime)->GetStaticMethodID(JNIEnv_InputRuntime, class_CTCAndroidInput, "receiveData", "(IIIII)V");
+        method_ReceiveInput = (*rt_env)->GetStaticMethodID(rt_env, class_CTCAndroidInput, "receiveData", "(IIIII)V");
         assert(method_ReceiveInput != NULL);
     }
 
-    (*JNIEnv_InputRuntime)->CallStaticVoidMethod(
-            JNIEnv_InputRuntime,
+    (*rt_env)->CallStaticVoidMethod(
+            rt_env,
             class_CTCAndroidInput,
             method_ReceiveInput,
             type, i1, i2, i3, i4

@@ -2,6 +2,15 @@
 
 All notable changes to **Zyrox Launcher** are documented in this file.
 
+## [2.10.2] — 2026-12-30
+
+### Fixed & Hardened (Multi-Agent Deep Audit)
+- **Native / JNI:** Fixed `abort_wait.c` `FUTEX_WAKE` hang on JVM exit, `affinity.c` stack buffer overflow/underflow, `jre_launcher.c` double `DestroyJavaVM` / `SIGSEGV` `SIG_IGN` / unreleased `jvm_path`, `native_library_hook.c` uninitialized `RegisterNatives` fallthrough, `elf_hinter.c` bounds checks, AWT thread-local `JNIEnv*` / `NewGlobalRef` / `render_loop_thread` local-ref leak / RGB bounds / `vm_wait_mutex` init, `stdio_is.c` mutex & VLA replacement, `utils.c` allocation/leak fixes, and `java_exec_hooks.c` `snprintf` bounds.
+- **Security & Dependencies:** Defaulted Node.js AI Friend bridge to `127.0.0.1`, scoped `microsoft_auth_prompt`, hardened `custom_env.txt` parsing & blocked loader/JVM env overrides in `JREUtils`, enforced `versionCode` downgrade protection & stricter GitHub URL validation in `AppUpdateChecker`, added canonical path checks in `MultiRTUtils` & `RuntimeDriverStoreDialog`, and upgraded `commons-compress` (`1.27.1`) and `commons-io` (`2.18.0`).
+- **AI Friend & Bridge:** Fixed unhandled `openLocalZyroxTunnel` rejection, concurrent `summon`/`dismiss` races, pre-spawn `end` leak, `BotActionExecutor` timer/listener leaks, UTF-8 byte-level NDJSON/chunked HTTP decoding, CRLF bearer-token sanitization, mid-string `<think>` stripping, world-chat owner hijack protection, dedicated bridge reader thread, and `AiFriendFragment` / `AiFriendOverlayController` lifecycle guards.
+- **Data Integrity & Networking:** Fixed `DataMigrator` 2 GiB free-space check, `SpeedCalculator` `NaN` poisoning, `DownloaderTask` unchecked-exception hang, `Content-Range` validation, atomic swap replacements (`DownloadFileTask`, `WorldManager`, `ServerListManager`), `AWTActivity` null guards & stream close, `OptiFineDownloadTask` timed wait loop, `ApiHandler` JSON body serialization, and `ZyroxRoomBridge` peer-slot reservation.
+- **UI, Crashes & Lint:** Fixed `ScreenshotGalleryFragment` `FileProvider` authority (`.fileprovider`), `NotificationUtils`, `Gamepad`, `LayoutSanitizer`, `ControlLayout`, `CropperUtils`, `RegionDecoderCropBehaviour`, `SearchModFragment`, `QuickSettingSideDialog`, and resolved all 8 Android Lint errors (`NewApi` API-21 compat + `StringFormatInvalid`).
+
 ## [2.10.1] — 2026-11-28
 
 ### Fixed

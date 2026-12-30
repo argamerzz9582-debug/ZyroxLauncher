@@ -21,6 +21,8 @@ public abstract class DownloaderTask implements Runnable {
         } catch (InterruptedIOException ignored) {
         } catch (IOException e) {
             mDownloader.taskException(e);
+        } catch (RuntimeException | Error t) {
+            mDownloader.taskException(new IOException("Download task failed: " + t.getMessage(), t));
         }
     }
 

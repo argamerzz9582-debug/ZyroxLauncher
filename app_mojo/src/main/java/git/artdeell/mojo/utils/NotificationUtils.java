@@ -26,14 +26,16 @@ public class NotificationUtils {
     public static void sendBasicNotification(Context context, int contentTitle, int contentText, Intent actionIntent,
                                              int pendingIntentCode, int notificationId) {
 
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, pendingIntentCode, actionIntent,
-                Build.VERSION.SDK_INT >=23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null) return;
         NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context, context.getString(R.string.notif_channel_id));
         if(contentTitle != -1) notificationBuilder.setContentTitle(context.getString(contentTitle));
         if(contentText != -1) notificationBuilder.setContentText(context.getString(contentText));
-        if(actionIntent != null) notificationBuilder.setContentIntent(pendingIntent);
+        if(actionIntent != null) {
+            PendingIntent pendingIntent = PendingIntent.getActivity(context, pendingIntentCode, actionIntent,
+                    Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            notificationBuilder.setContentIntent(pendingIntent);
+        }
         notificationBuilder.setSmallIcon(R.drawable.notif_icon);
 
         notificationManager.notify(notificationId, notificationBuilder.build());

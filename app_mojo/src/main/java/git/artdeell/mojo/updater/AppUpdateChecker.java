@@ -842,6 +842,7 @@ public final class AppUpdateChecker {
         String bestDigestSha256 = null;
         int bestScore = -1;
         String checksumAssetUrl = null;
+        List<String[]> checksumAssets = new ArrayList<>();
 
         String[] abis = (preferredAbis != null && preferredAbis.length > 0)
                 ? preferredAbis : new String[]{"arm64-v8a", "armeabi-v7a"};
@@ -860,9 +861,7 @@ public final class AppUpdateChecker {
                         || lowName.endsWith(".sha256.txt")
                         || lowName.contains("sha256sums")
                         || lowName.contains("checksum")) {
-                    if (checksumAssetUrl == null || lowName.contains(bestApkName.toLowerCase(Locale.ROOT))) {
-                        checksumAssetUrl = url;
-                    }
+                    checksumAssets.add(new String[]{lowName, url});
                     continue;
                 }
                 if (!lowName.endsWith(".apk")) continue;
@@ -878,6 +877,19 @@ public final class AppUpdateChecker {
                             ? Math.max(0L, a.get("size").getAsLong()) : 0L;
                     bestDigestSha256 = parseGitHubAssetDigest(opt(a, "digest", ""));
                 }
+            }
+        }
+
+        if (!checksumAssets.isEmpty()) {
+            String bestApkLower = bestApkName.toLowerCase(Locale.ROOT);
+            for (String[] entry : checksumAssets) {
+                if (entry[0].contains(bestApkLower)) {
+                    checksumAssetUrl = entry[1];
+                    break;
+                }
+            }
+            if (checksumAssetUrl == null) {
+                checksumAssetUrl = checksumAssets.get(0)[1];
             }
         }
 
@@ -977,9 +989,14 @@ public final class AppUpdateChecker {
         try {
             URL u = new URL(rawUrl.trim());
             if (!"https".equalsIgnoreCase(u.getProtocol())) return false;
+            if (u.getUserInfo() != null) return false;
             String host = u.getHost().toLowerCase(Locale.ROOT);
-            return "github.com".equals(host)
-                    || host.endsWith(".githubusercontent.com")
+            if ("github.com".equals(host)) {
+                String path = u.getPath();
+                return path != null
+                        && path.toLowerCase(Locale.ROOT).startsWith("/argamerzz9582-debug/zyroxlauncher/");
+            }
+            return host.endsWith(".githubusercontent.com")
                     || host.endsWith(".githubassets.com");
         } catch (Exception e) {
             return false;
@@ -1424,6 +1441,14 @@ public final class AppUpdateChecker {
         return checksumVerified;
     }
 
+    @SuppressWarnings("deprecation")
+    private static long readVersionCode(@NonNull PackageInfo info) {
+        if (SdkLevel.atLeast(Build.VERSION_CODES.P)) {
+            return info.getLongVersionCode();
+        }
+        return info.versionCode;
+    }
+
     private static boolean verifyDownloadedApkArchive(@NonNull Context context,
                                                       @NonNull File apkFile,
                                                       boolean checksumVerified) {
@@ -1431,9 +1456,15 @@ public final class AppUpdateChecker {
             PackageManager pm = context.getPackageManager();
             PackageInfo archive = readPackageInfo(pm, apkFile.getAbsolutePath(), null);
             PackageInfo self = readPackageInfo(pm, null, context.getPackageName());
+            if (archive == null || self == null) {
+                return false;
+            }
+            if (readVersionCode(archive) <= readVersionCode(self)) {
+                return false;
+            }
             return isTrustedUpdateArchive(SdkLevel.get(),
                     context.getPackageName(),
-                    archive != null ? archive.packageName : null,
+                    archive.packageName,
                     signerSha256Set(archive),
                     signerSha256Set(self),
                     checksumVerified);

@@ -25,22 +25,36 @@ static bool hinter_for_each_dependency(const char* lib_path, void** popstack, in
     if(lib_fd == -1) goto exit;
     struct stat realstat;
     if(fstat(lib_fd, &realstat)) goto exit;
-    target = malloc(realstat.st_size);
+    if(realstat.st_size < (off_t)sizeof(ELF_EHDR)) goto exit;
+    size_t file_size = (size_t)realstat.st_size;
+    target = malloc(file_size);
     if(!target) goto exit;
-    if(read(lib_fd, target, realstat.st_size) != realstat.st_size) goto exit;
+    if(read(lib_fd, target, file_size) != realstat.st_size) goto exit;
 
     ELF_EHDR *ehdr = (ELF_EHDR*)target;
+    if(ehdr->e_shoff > file_size ||
+       ehdr->e_shnum > (file_size - ehdr->e_shoff) / sizeof(ELF_SHDR)) goto exit;
     ELF_SHDR *shdr = (ELF_SHDR*)(target + ehdr->e_shoff);
     for(ELF_HALF i = 0; i < ehdr->e_shnum; i++) {
         ELF_SHDR *hdr = &shdr[i];
         if(hdr->sh_type != SHT_DYNAMIC) continue;
-        char* strtab = target + shdr[hdr->sh_link].sh_offset;
+        if(hdr->sh_link >= ehdr->e_shnum) goto exit;
+        ELF_SHDR *str_shdr = &shdr[hdr->sh_link];
+        if(str_shdr->sh_offset > file_size ||
+           str_shdr->sh_size > file_size - str_shdr->sh_offset) goto exit;
+        if(hdr->sh_entsize < sizeof(ELF_DYN)) goto exit;
+        if(hdr->sh_offset > file_size ||
+           hdr->sh_size > file_size - hdr->sh_offset) goto exit;
+        char* strtab = target + str_shdr->sh_offset;
+        size_t strtab_size = str_shdr->sh_size;
         // If there's a warning below, it's bogus, ignore it
         ELF_DYN *dynEntries = (ELF_DYN*)(target + hdr->sh_offset);
-        for(ELF_XWORD k = 0; k < (hdr->sh_size / hdr->sh_entsize);k++) {
+        for(ELF_XWORD k = 0; k < (hdr->sh_size / hdr->sh_entsize); k++) {
             ELF_DYN* dynEntry = &dynEntries[k];
             if(dynEntry->d_tag != DT_NEEDED) continue;
+            if(dynEntry->d_un.d_val >= strtab_size) goto exit;
             const char* needed = strtab + dynEntry->d_un.d_val;
+            if(memchr(needed, '\0', strtab_size - dynEntry->d_un.d_val) == NULL) goto exit;
             if(!inner_hinter_process(popstack, stack_top, needed)) goto exit;
         }
         result = true;
@@ -64,6 +78,7 @@ static bool hinter_lookup_lib(const char* lib_name, char lib_path[PATH_MAX]) {
     bool eof = false;
     char dir_path[PATH_MAX];
     const char* ld_lib_path = getenv("LD_LIBRARY_PATH");
+    if(ld_lib_path == NULL) return false;
     const char* path_fragment = ld_lib_path;
     const char* path_next;
     do {
@@ -72,8 +87,8 @@ static bool hinter_lookup_lib(const char* lib_name, char lib_path[PATH_MAX]) {
             eof = true;
             path_next = strchr(path_fragment, 0);
         }
-        size_t copy_len = path_next - path_fragment;
-        if(copy_len != 0) {
+        size_t copy_len = (size_t)(path_next - path_fragment);
+        if(copy_len != 0 && copy_len < PATH_MAX) {
             memcpy(dir_path, path_fragment, copy_len);
             dir_path[copy_len] = 0;
             if(hinter_lookup_path(lib_path, dir_path, lib_name)) return true;
@@ -107,6 +122,11 @@ static bool inner_hinter_process(void** popstack, int* stack_top, const char* li
     void* hint_open = dlopen(lib_path, RTLD_GLOBAL);
     if(hint_open == NULL) {
         LOGW("Hinter load failed: %s", dlerror());
+        return false;
+    }
+    if(*stack_top >= 512) {
+        dlclose(hint_open);
+        LOGW("Hinter stack overflow: %s", lib_path);
         return false;
     }
     popstack[(*stack_top)++] = hint_open;

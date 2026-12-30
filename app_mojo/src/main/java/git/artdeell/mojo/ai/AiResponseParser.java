@@ -34,7 +34,7 @@ public final class AiResponseParser {
     private static final Pattern THINK_BLOCK_PATTERN = Pattern.compile(
             "(?is)<think>.*?</think>");
     private static final Pattern UNCLOSED_THINK_PATTERN = Pattern.compile(
-            "(?is)^\\s*<think>.*$");
+            "(?is)<think>.*$");
     private static final Pattern CODE_FENCE_PATTERN = Pattern.compile(
             "(?is)```(?:json)?\\s*(\\{.*?\\})\\s*```");
     private static final Pattern WHITESPACE_COLLAPSE = Pattern.compile("[\\r\\n\\t]+");
@@ -261,10 +261,7 @@ public final class AiResponseParser {
     @NonNull
     static String stripReasoningBlocks(@NonNull String input) {
         String withoutClosed = THINK_BLOCK_PATTERN.matcher(input).replaceAll("").trim();
-        if (withoutClosed.startsWith("<think>") || withoutClosed.startsWith("<THINK>")) {
-            return UNCLOSED_THINK_PATTERN.matcher(withoutClosed).replaceAll("").trim();
-        }
-        return withoutClosed;
+        return UNCLOSED_THINK_PATTERN.matcher(withoutClosed).replaceAll("").trim();
     }
 
     @Nullable

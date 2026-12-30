@@ -215,12 +215,12 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
         }
         try {
             File cacheFile = new File(getCacheDir(), "mod-installer-temp");
-            InputStream contentStream = getContentResolver().openInputStream(uri);
-            if(contentStream == null) throw new IOException("Failed to open content stream");
-            try (FileOutputStream fileOutputStream = new FileOutputStream(cacheFile)) {
-                IOUtils.copy(contentStream, fileOutputStream);
+            try (InputStream contentStream = getContentResolver().openInputStream(uri)) {
+                if (contentStream == null) throw new IOException("Failed to open content stream");
+                try (FileOutputStream fileOutputStream = new FileOutputStream(cacheFile)) {
+                    IOUtils.copy(contentStream, fileOutputStream);
+                }
             }
-            contentStream.close();
             startModInstaller(cacheFile, javaArgs);
         }catch (IOException e) {
             Tools.showError(this, e, true);
@@ -264,6 +264,10 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
     }
 
     private void runModInstaller(File modFile, List<String> javaArgs) {
+        if (modFile == null) {
+            finalErrorDialog(getString(R.string.execute_jar_failed_to_read_file));
+            return;
+        }
         JarFileProperties jarFileProperties = null;
         try {
             jarFileProperties = JarFileProperties.read(modFile);
@@ -275,6 +279,7 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
             return;
         }
         Runtime selectedRuntime = selectRuntime(jarFileProperties.minJavaVersion);
+        if (selectedRuntime == null) return;
         launchJavaRuntime(selectedRuntime, javaArgs,  modFile, jarFileProperties.mainClass);
     }
 

@@ -524,15 +524,17 @@ public final class ServerListManager {
             } catch (IOException ignored) {
             }
         }
-        if (datFile.exists() && !datFile.delete()) {
-            //noinspection ResultOfMethodCallIgnored
-            tmpFile.delete();
-            throw new IOException("Failed to update servers.dat");
-        }
         if (!tmpFile.renameTo(datFile)) {
-            //noinspection ResultOfMethodCallIgnored
-            tmpFile.delete();
-            throw new IOException("Failed to finalize servers.dat");
+            if (datFile.exists() && !datFile.delete()) {
+                //noinspection ResultOfMethodCallIgnored
+                tmpFile.delete();
+                throw new IOException("Failed to update servers.dat");
+            }
+            if (!tmpFile.renameTo(datFile)) {
+                //noinspection ResultOfMethodCallIgnored
+                tmpFile.delete();
+                throw new IOException("Failed to finalize servers.dat");
+            }
         }
 
         // Persist favorites/groups/per-server control profile sidecar
@@ -766,7 +768,14 @@ public final class ServerListManager {
 
     private static void skipExact(@NonNull DataInputStream in, int bytes, int max) throws IOException {
         if (bytes < 0 || bytes > max) throw new IOException("NBT array exceeds safe limit");
-        in.skipBytes(bytes);
+        int remaining = bytes;
+        while (remaining > 0) {
+            int skipped = in.skipBytes(remaining);
+            if (skipped <= 0) {
+                throw new java.io.EOFException("Unexpected end of stream while skipping NBT bytes");
+            }
+            remaining -= skipped;
+        }
     }
 
     /**

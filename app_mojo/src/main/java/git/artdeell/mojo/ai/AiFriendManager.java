@@ -8,8 +8,10 @@ import androidx.annotation.Nullable;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,6 +50,8 @@ public final class AiFriendManager implements CompanionBotBridgeClient.BridgeEve
     private static final String TAG = "AiFriendManager";
     private static final int MAX_HISTORY_ENTRIES = 80;
     private static final long WORLD_MENTION_COOLDOWN_MS = 2500L;
+    private static final long WORLD_SENDER_COOLDOWN_MS = 6000L;
+    private static final int MAX_TRACKED_SENDERS = 64;
 
     private static volatile AiFriendManager sInstance;
 
@@ -63,6 +67,13 @@ public final class AiFriendManager implements CompanionBotBridgeClient.BridgeEve
     private final List<StateListener> stateListeners = new CopyOnWriteArrayList<>();
     private final Object historyLock = new Object();
     private final List<ChatHistoryEntry> chatHistory = new ArrayList<>();
+    private final Map<String, Long> worldSenderCooldowns =
+            new LinkedHashMap<String, Long>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
+                    return size() > MAX_TRACKED_SENDERS;
+                }
+            };
     private volatile long lastWorldMentionHandledMs = 0L;
     private volatile int lastDetectedLiveLanPort = -1;
 
@@ -552,6 +563,14 @@ public final class AiFriendManager implements CompanionBotBridgeClient.BridgeEve
         if (now - lastWorldMentionHandledMs < WORLD_MENTION_COOLDOWN_MS) {
             return;
         }
+        String senderKey = username.trim().toLowerCase(Locale.ROOT);
+        synchronized (worldSenderCooldowns) {
+            Long lastForSender = worldSenderCooldowns.get(senderKey);
+            if (lastForSender != null && now - lastForSender < WORLD_SENDER_COOLDOWN_MS) {
+                return;
+            }
+            worldSenderCooldowns.put(senderKey, now);
+        }
         lastWorldMentionHandledMs = now;
 
         String cleanedPrompt = message
@@ -570,7 +589,9 @@ public final class AiFriendManager implements CompanionBotBridgeClient.BridgeEve
                 "IN-WORLD"
         ));
 
-        sendPromptAsync(cleanedPrompt, username, null);
+        // Do not pass an arbitrary remote speaker as explicitOwnerUsername so other players
+        // cannot hijack the bot's follow target; let sendPromptAsync resolve the configured owner.
+        sendPromptAsync(cleanedPrompt, null, null);
     }
 
     @Override

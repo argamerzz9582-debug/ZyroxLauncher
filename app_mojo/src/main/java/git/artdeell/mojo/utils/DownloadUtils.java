@@ -232,7 +232,7 @@ public class DownloadUtils {
                 if (code != HttpURLConnection.HTTP_OK) {
                     throw new IOException("Server returned HTTP " + code + " for " + LogRedactor.redactUrl(parsed));
                 }
-                long totalLen = conn.getContentLengthLong();
+                long totalLen = getContentLengthLongCompat(conn);
                 int reportedLen = totalLen > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) totalLen;
                 try (InputStream readStr = conn.getInputStream();
                      FileOutputStream fos = new FileOutputStream(tempFile, false)) {
@@ -344,7 +344,7 @@ public class DownloadUtils {
             urlConnection.connect();
             int responseCode = urlConnection.getResponseCode();
             if (responseCode >= 200 && responseCode <= 299) {
-                return urlConnection.getContentLengthLong();
+                return getContentLengthLongCompat(urlConnection);
             }
         } catch (IOException e) {
             Log.w("DownloadUtils", "Failed to get content length for " + LogRedactor.redactUrl(url));
@@ -352,6 +352,19 @@ public class DownloadUtils {
             if (urlConnection != null) urlConnection.disconnect();
         }
         return -1L;
+    }
+
+    /** API-21-safe replacement for {@link HttpURLConnection#getContentLengthLong()} (API 24+). */
+    public static long getContentLengthLongCompat(@Nullable HttpURLConnection connection) {
+        if (connection == null) return -1L;
+        String header = connection.getHeaderField("Content-Length");
+        if (header != null) {
+            try {
+                return Long.parseLong(header.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return connection.getContentLength();
     }
 
     /**

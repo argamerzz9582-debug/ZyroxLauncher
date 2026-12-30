@@ -243,8 +243,11 @@ public class DriverManager {
             AdrenoDriver driver = AdrenoDriver.fromJson(metadata);
             if (driver != null) custom.add(driver);
         }
-        Collections.sort(custom, Comparator.comparing(
-                d -> d.name != null ? d.name : "", String.CASE_INSENSITIVE_ORDER));
+        Collections.sort(custom, (a, b) -> {
+            String nameA = a.name != null ? a.name : "";
+            String nameB = b.name != null ? b.name : "";
+            return String.CASE_INSENSITIVE_ORDER.compare(nameA, nameB);
+        });
         drivers.addAll(custom);
         return drivers;
     }

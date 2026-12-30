@@ -18,18 +18,17 @@ void register_methods_clipboard(JNIEnv* env) {
 
 JNIEXPORT void JNICALL Java_git_artdeell_mojo_awt_AWTBridge_nativeClipboardReceived(JNIEnv *env, jclass clazz, jstring clipboardData, jstring clipboardDataMime) {
     if(method_SystemClipboardDataReceived == NULL || class_CTCClipboard == NULL) return;
-    if (JNIEnv_InputRuntime == NULL) {
-        if (runtimeVM == NULL) {
-            return;
-        } else {
-            (*runtimeVM)->AttachCurrentThreadAsDaemon(runtimeVM, &JNIEnv_InputRuntime, NULL);
-        }
+    JNIEnv *rt_env = awt_get_runtime_env();
+    if (rt_env == NULL) {
+        return;
     }
     const char* dataChars = clipboardData != NULL ? (*env)->GetStringUTFChars(env, clipboardData, NULL) : NULL;
     const char* mimeChars = clipboardDataMime != NULL ? (*env)->GetStringUTFChars(env, clipboardDataMime, NULL) : NULL;
-    (*JNIEnv_InputRuntime)->CallStaticVoidMethod(JNIEnv_InputRuntime, class_CTCClipboard, method_SystemClipboardDataReceived,
-                                                    clipboardData != NULL ? (*JNIEnv_InputRuntime)->NewStringUTF(JNIEnv_InputRuntime, dataChars) : NULL,
-                                                    clipboardDataMime != NULL ? (*JNIEnv_InputRuntime)->NewStringUTF(JNIEnv_InputRuntime, mimeChars) : NULL);
+    jstring rtData = dataChars != NULL ? (*rt_env)->NewStringUTF(rt_env, dataChars) : NULL;
+    jstring rtMime = mimeChars != NULL ? (*rt_env)->NewStringUTF(rt_env, mimeChars) : NULL;
+    (*rt_env)->CallStaticVoidMethod(rt_env, class_CTCClipboard, method_SystemClipboardDataReceived, rtData, rtMime);
+    if(rtData != NULL) (*rt_env)->DeleteLocalRef(rt_env, rtData);
+    if(rtMime != NULL) (*rt_env)->DeleteLocalRef(rt_env, rtMime);
     if(dataChars != NULL) (*env)->ReleaseStringUTFChars(env, clipboardData, dataChars);
     if(mimeChars != NULL) (*env)->ReleaseStringUTFChars(env, clipboardDataMime, mimeChars);
 }

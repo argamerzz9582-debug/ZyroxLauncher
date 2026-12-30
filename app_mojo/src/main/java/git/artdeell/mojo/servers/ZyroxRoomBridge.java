@@ -569,20 +569,34 @@ public final class ZyroxRoomBridge {
         }
     }
 
+    private static boolean tryReservePeerSlot(@NonNull AtomicInteger activePeers) {
+        while (true) {
+            int current = activePeers.get();
+            if (current >= MAX_CONCURRENT_PEERS) return false;
+            if (activePeers.compareAndSet(current, current + 1)) return true;
+        }
+    }
+
     private static void runHostAcceptLoop(@NonNull HostSession session) {
         while (session.isRunning()) {
             Socket peer = null;
             try {
                 peer = session.mServerSocket.accept();
-                if (session.mActivePeers.get() >= MAX_CONCURRENT_PEERS) {
+                if (!tryReservePeerSlot(session.mActivePeers)) {
                     closeQuietly(peer);
                     continue;
                 }
                 final Socket accepted = peer;
-                Thread worker = new Thread(() -> handleHostPeer(session, accepted),
-                        "ZyroxRoomPeer");
-                worker.setDaemon(true);
-                worker.start();
+                try {
+                    Thread worker = new Thread(() -> handleHostPeer(session, accepted),
+                            "ZyroxRoomPeer");
+                    worker.setDaemon(true);
+                    worker.start();
+                } catch (Throwable t) {
+                    session.mActivePeers.decrementAndGet();
+                    closeQuietly(accepted);
+                    throw t;
+                }
             } catch (IOException e) {
                 closeQuietly(peer);
                 if (!session.isRunning()) break;
@@ -592,7 +606,6 @@ public final class ZyroxRoomBridge {
 
     private static void handleHostPeer(@NonNull HostSession session, @NonNull Socket peer) {
         Socket localMc = null;
-        session.mActivePeers.incrementAndGet();
         session.trackSocket(peer);
         try {
             peer.setTcpNoDelay(true);

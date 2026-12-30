@@ -692,8 +692,11 @@ public final class AiProviderCatalog {
                 .url(targetUrl)
                 .header("Accept", "application/json")
                 .header("User-Agent", ZyroxHttpClient.USER_AGENT);
-        if (bearerToken != null && !bearerToken.trim().isEmpty()) {
-            rb.header("Authorization", "Bearer " + bearerToken.trim());
+        if (bearerToken != null) {
+            String cleanToken = sanitizeBearerToken(bearerToken);
+            if (!cleanToken.isEmpty()) {
+                rb.header("Authorization", "Bearer " + cleanToken);
+            }
         }
         if ("POST".equalsIgnoreCase(method)) {
             String payload = jsonBody != null ? jsonBody : "{}";
@@ -833,8 +836,11 @@ public final class AiProviderCatalog {
         hdr.append("Host: ").append(host).append(':').append(port).append("\r\n");
         hdr.append("Accept: application/json\r\n");
         hdr.append("User-Agent: ").append(ZyroxHttpClient.USER_AGENT).append("\r\n");
-        if (bearerToken != null && !bearerToken.trim().isEmpty()) {
-            hdr.append("Authorization: Bearer ").append(bearerToken.trim()).append("\r\n");
+        if (bearerToken != null) {
+            String cleanToken = sanitizeBearerToken(bearerToken);
+            if (!cleanToken.isEmpty()) {
+                hdr.append("Authorization: Bearer ").append(cleanToken).append("\r\n");
+            }
         }
         if ("POST".equalsIgnoreCase(method)) {
             hdr.append("Content-Type: application/json; charset=utf-8\r\n");
@@ -864,19 +870,43 @@ public final class AiProviderCatalog {
                 buf.write(chunk, 0, n);
             }
 
-            String raw = new String(buf.toByteArray(), StandardCharsets.UTF_8);
-            int split = raw.indexOf("\r\n\r\n");
+            byte[] responseBytes = buf.toByteArray();
+            int split = indexOfBytes(responseBytes, HEADER_END_BYTES, 0);
             if (split < 0) {
                 throw new IOException("Malformed HTTP response from local gateway " + host + ":" + port);
             }
-            String headerBlock = raw.substring(0, split);
-            String rawBody = raw.substring(split + 4);
+            String headerBlock = new String(responseBytes, 0, split, StandardCharsets.ISO_8859_1);
+            int bodyOffset = split + HEADER_END_BYTES.length;
             int status = parseHttpStatus(headerBlock);
-            String decodedBody = headerBlock.toLowerCase(Locale.ROOT).contains("transfer-encoding: chunked")
-                    ? decodeChunkedBody(rawBody)
-                    : rawBody;
+            byte[] decodedBytes = headerBlock.toLowerCase(Locale.ROOT).contains("transfer-encoding: chunked")
+                    ? decodeChunkedBodyBytes(responseBytes, bodyOffset)
+                    : Arrays.copyOfRange(responseBytes, bodyOffset, responseBytes.length);
+            String decodedBody = new String(decodedBytes, StandardCharsets.UTF_8);
             return new HttpResult(status, decodedBody, 500L);
         }
+    }
+
+    private static final byte[] HEADER_END_BYTES = new byte[]{'\r', '\n', '\r', '\n'};
+    private static final byte[] CRLF_BYTES = new byte[]{'\r', '\n'};
+
+    @NonNull
+    private static String sanitizeBearerToken(@NonNull String token) {
+        return token.replace("\r", "").replace("\n", "").trim();
+    }
+
+    private static int indexOfBytes(@NonNull byte[] data, @NonNull byte[] needle, int fromIndex) {
+        int max = data.length - needle.length;
+        for (int i = Math.max(0, fromIndex); i <= max; i++) {
+            boolean match = true;
+            for (int j = 0; j < needle.length; j++) {
+                if (data[i + j] != needle[j]) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) return i;
+        }
+        return -1;
     }
 
     private static int parseHttpStatus(@NonNull String headerBlock) {
@@ -893,32 +923,32 @@ public final class AiProviderCatalog {
     }
 
     @NonNull
-    private static String decodeChunkedBody(@NonNull String rawBody) {
-        StringBuilder out = new StringBuilder(rawBody.length());
-        int idx = 0;
-        while (idx < rawBody.length()) {
-            int crlf = rawBody.indexOf("\r\n", idx);
+    private static byte[] decodeChunkedBodyBytes(@NonNull byte[] rawBody, int startOffset) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(16, rawBody.length - startOffset));
+        int idx = startOffset;
+        while (idx < rawBody.length) {
+            int crlf = indexOfBytes(rawBody, CRLF_BYTES, idx);
             if (crlf < 0) {
-                out.append(rawBody.substring(idx));
+                out.write(rawBody, idx, rawBody.length - idx);
                 break;
             }
-            String hexLen = rawBody.substring(idx, crlf).trim();
+            String hexLen = new String(rawBody, idx, crlf - idx, StandardCharsets.US_ASCII).trim();
             int semi = hexLen.indexOf(';');
             if (semi >= 0) hexLen = hexLen.substring(0, semi).trim();
             int chunkLen;
             try {
                 chunkLen = Integer.parseInt(hexLen, 16);
             } catch (NumberFormatException e) {
-                out.append(rawBody.substring(idx));
+                out.write(rawBody, idx, rawBody.length - idx);
                 break;
             }
             if (chunkLen <= 0) break;
-            int start = crlf + 2;
-            int end = Math.min(rawBody.length(), start + chunkLen);
-            out.append(rawBody, start, end);
-            idx = end + 2;
+            int dataStart = crlf + 2;
+            int dataEnd = Math.min(rawBody.length, dataStart + chunkLen);
+            out.write(rawBody, dataStart, dataEnd - dataStart);
+            idx = dataEnd + 2;
         }
-        return out.toString();
+        return out.toByteArray();
     }
 
     @NonNull

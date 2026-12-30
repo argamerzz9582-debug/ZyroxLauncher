@@ -423,7 +423,7 @@ public final class WorldManager {
             }
 
             // Extract into a staging directory first so a failed restore never destroys an existing world!
-            File stagingDir = new File(savesDir, ".zyrox_restore_" + System.currentTimeMillis());
+            File stagingDir = new File(savesDir, ".zyrox_restore_" + System.nanoTime() + "_" + java.util.UUID.randomUUID());
             FileUtils.ensureDirectory(stagingDir);
             boolean extracted = false;
             try {
@@ -434,9 +434,17 @@ public final class WorldManager {
                     throw new IOException("Extracted world is missing level.dat");
                 }
                 if (targetDir.exists() && mode == RestoreMode.OVERWRITE_CONFIRMED) {
-                    org.apache.commons.io.FileUtils.deleteDirectory(targetDir);
-                }
-                if (!stagingDir.renameTo(targetDir)) {
+                    File backupOld = new File(savesDir, ".zyrox_old_" + System.nanoTime() + "_" + targetDir.getName());
+                    if (!targetDir.renameTo(backupOld)) {
+                        throw new IOException("Failed to prepare existing world for replacement");
+                    }
+                    if (!stagingDir.renameTo(targetDir)) {
+                        //noinspection ResultOfMethodCallIgnored
+                        backupOld.renameTo(targetDir);
+                        throw new IOException("Failed to move restored world into saves folder");
+                    }
+                    org.apache.commons.io.FileUtils.deleteQuietly(backupOld);
+                } else if (!stagingDir.renameTo(targetDir)) {
                     throw new IOException("Failed to move restored world into saves folder");
                 }
                 extracted = true;

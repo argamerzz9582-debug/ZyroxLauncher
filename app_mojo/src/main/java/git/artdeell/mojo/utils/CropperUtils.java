@@ -76,7 +76,7 @@ public class CropperUtils {
             try {
                  cropperBehaviour = createBehaviour(cropImageView, contentResolver, selectedUri);
             }catch (Exception e) {
-                cropperReceiver.onFailed(e);
+                Tools.runOnUiThread(() -> cropperReceiver.onFailed(e));
             }
             CropperBehaviour finalBehaviour = cropperBehaviour;
             Tools.runOnUiThread(()->finishSetup(dialog, finishProgressBar, cropImageView, finalBehaviour));
@@ -95,6 +95,16 @@ public class CropperUtils {
 
     private static void finishSetup(AlertDialog dialog, View progressBar,
                                     CropperView cropImageView, CropperBehaviour cropperBehaviour) {
+        if (!dialog.isShowing()) return;
+        Context ctx = dialog.getContext();
+        while (ctx instanceof android.content.ContextWrapper) {
+            if (ctx instanceof android.app.Activity) {
+                android.app.Activity activity = (android.app.Activity) ctx;
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                break;
+            }
+            ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+        }
         if(cropperBehaviour == null) {
             dialog.dismiss();
             return;
@@ -127,9 +137,22 @@ public class CropperUtils {
         }
         // We can safely re-open the stream here as ACTION_OPEN_DOCUMENT grants us long-term access
         // to the file that we have picked.
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
         try (InputStream inputStream = contentResolver.openInputStream(selectedUri)) {
             if(inputStream == null) return null;
-            Bitmap originalBitmap = BitmapFactory.decodeStream(inputStream);
+            BitmapFactory.decodeStream(inputStream, null, bounds);
+        }
+        final int maxDim = 2048;
+        int inSampleSize = 1;
+        while ((bounds.outWidth / inSampleSize) > maxDim || (bounds.outHeight / inSampleSize) > maxDim) {
+            inSampleSize *= 2;
+        }
+        BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+        decodeOpts.inSampleSize = inSampleSize;
+        try (InputStream inputStream = contentResolver.openInputStream(selectedUri)) {
+            if(inputStream == null) return null;
+            Bitmap originalBitmap = BitmapFactory.decodeStream(inputStream, null, decodeOpts);
             if(originalBitmap == null) throw new IOException("Image format not supported");
             BitmapCropBehaviour cropBehaviour = new BitmapCropBehaviour(cropImageView);
             cropBehaviour.setBitmap(originalBitmap);

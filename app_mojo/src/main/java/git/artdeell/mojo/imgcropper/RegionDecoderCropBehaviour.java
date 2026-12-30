@@ -113,7 +113,6 @@ public class RegionDecoderCropBehaviour extends BitmapCropBehaviour {
     @Override
     protected void refresh() {
         if(mOverlayBitmap != null) {
-            mOverlayBitmap.recycle();
             mOverlayBitmap = null;
         }
         mHiresLoadHandler.removeCallbacks(mHiresLoadRunnable);
@@ -212,7 +211,13 @@ public class RegionDecoderCropBehaviour extends BitmapCropBehaviour {
         MatrixUtils.transformRect(drawRect, drawRectScaleMatrix);
         MatrixUtils.transformRect(selectionDims, drawRectScaleMatrix);
 
-        Bitmap returnBitmap = Bitmap.createBitmap(selectionDims.width(), selectionDims.height(), regionBitmap.getConfig());
+        if (selectionDims.width() <= 0 || selectionDims.height() <= 0) {
+            regionBitmap.recycle();
+            return super.crop(targetMaxSide);
+        }
+        Bitmap.Config config = regionBitmap.getConfig();
+        if (config == null) config = Bitmap.Config.ARGB_8888;
+        Bitmap returnBitmap = Bitmap.createBitmap(selectionDims.width(), selectionDims.height(), config);
         Canvas canvas = new Canvas(returnBitmap);
         canvas.drawBitmap(regionBitmap, null, drawRect, null);
         regionBitmap.recycle();

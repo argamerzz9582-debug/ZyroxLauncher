@@ -28,7 +28,7 @@ public class DataMigrator {
     private final Uri uri;
     private final Activity activity;
     private double progress;
-    private static final int MIN_FREE_SPACE = 2048; // required free space in megabytes
+    private static final long MIN_FREE_SPACE = 2048L * 1024L * 1024L; // required free space in bytes (2 GiB)
     private static final String[] TREE_PROJECTION = {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
@@ -63,8 +63,9 @@ public class DataMigrator {
         StatFs stat = new StatFs(root.getAbsolutePath());
         long space = stat.getAvailableBytes();
         if(MIN_FREE_SPACE > space){
+            long missingMb = (MIN_FREE_SPACE - space + (1024L * 1024L - 1L)) / (1024L * 1024L);
             Tools.dialogOnUiThread(activity, activity.getString(R.string.migration_progress_warning_title),
-                    activity.getString(R.string.migration_progress_space, MIN_FREE_SPACE - space));
+                    activity.getString(R.string.migration_progress_space, missingMb));
             return;
         }
         Log.i("DataMigration", "Begin data migration!");

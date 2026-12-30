@@ -93,16 +93,13 @@ public class DownloadFileTask extends DownloaderTask implements BytesCopiedListe
     private void movePartFileAtomically() throws IOException {
         File destination = mMetadata.path;
         FileUtils.ensureParentDirectory(destination);
-        // Any previous Rapid Start verification marker describes the old file; drop it.
-        //noinspection ResultOfMethodCallIgnored
-        Downloader.verificationMarkerFor(destination).delete();
-        if (destination.exists() && !destination.delete()) {
-            throw new IOException("Failed to replace existing file: " + destination.getName());
-        }
         if (mPartFile.renameTo(destination)) {
+            // Any previous Rapid Start verification marker describes the old file; drop it.
+            //noinspection ResultOfMethodCallIgnored
+            Downloader.verificationMarkerFor(destination).delete();
             return;
         }
-        // Fallback across filesystems: copy into sibling .tmp, sync, delete .part, then atomic rename.
+        // Fallback across filesystems: copy into sibling .tmp, sync, then replace cleanly.
         File siblingTemp = new File(destination.getParentFile(), destination.getName() + ".zyrox.tmp");
         byte[] buf = Downloader.getBuffer();
         try (FileInputStream in = new FileInputStream(mPartFile);
@@ -122,10 +119,34 @@ public class DownloadFileTask extends DownloaderTask implements BytesCopiedListe
             throw e;
         }
         if (!siblingTemp.renameTo(destination)) {
-            //noinspection ResultOfMethodCallIgnored
-            siblingTemp.delete();
-            throw new IOException("Failed to finalize downloaded file: " + destination.getName());
+            File backupFile = new File(destination.getParentFile(), destination.getName() + ".zyrox.bak");
+            boolean hadBackup = false;
+            if (destination.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                backupFile.delete();
+                if (!destination.renameTo(backupFile)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    siblingTemp.delete();
+                    throw new IOException("Failed to replace existing file: " + destination.getName());
+                }
+                hadBackup = true;
+            }
+            if (!siblingTemp.renameTo(destination)) {
+                if (hadBackup) {
+                    //noinspection ResultOfMethodCallIgnored
+                    backupFile.renameTo(destination);
+                }
+                //noinspection ResultOfMethodCallIgnored
+                siblingTemp.delete();
+                throw new IOException("Failed to finalize downloaded file: " + destination.getName());
+            }
+            if (hadBackup) {
+                //noinspection ResultOfMethodCallIgnored
+                backupFile.delete();
+            }
         }
+        //noinspection ResultOfMethodCallIgnored
+        Downloader.verificationMarkerFor(destination).delete();
         //noinspection ResultOfMethodCallIgnored
         mPartFile.delete();
     }
