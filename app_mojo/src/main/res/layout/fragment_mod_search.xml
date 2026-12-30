@@ -151,6 +151,7 @@
                 <TextView
                     android:id="@+id/chip_filter_modpacks"
                     style="@style/Zyrox.FilterChip"
+                    android:visibility="gone"
                     android:text="@string/zyrox_chip_modpacks" />
 
                 <TextView
@@ -176,6 +177,7 @@
                 <TextView
                     android:id="@+id/chip_filter_mods"
                     style="@style/Zyrox.FilterChip"
+                    android:visibility="gone"
                     android:text="@string/zyrox_chip_shaders" />
             </LinearLayout>
         </HorizontalScrollView>
@@ -214,7 +216,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="30dp"
                 android:checked="true"
-                android:text="Strict Compatibility"
+                android:text="Only show compatible"
                 android:textColor="@color/zyrox_amber"
                 android:textSize="10.5sp"
                 android:switchPadding="6dp"

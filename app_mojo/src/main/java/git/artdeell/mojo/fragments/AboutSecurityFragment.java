@@ -140,14 +140,14 @@ public class AboutSecurityFragment extends Fragment {
                 git.artdeell.mojo.updater.AppUpdateChecker.getAvailableUpdate(ctx);
         if (cachedUpd != null && cachedUpd.updateAvailable) {
             signCard.addView(ZyroxStudioUi.createBadge(
-                    ctx, "⬆ Update Available: " + cachedUpd.tagName + " — ready for 1-tap install", false));
+                    ctx, "Update Available: " + cachedUpd.tagName + " — ready for 1-tap install", false));
         }
 
         LinearLayout actRow = new LinearLayout(ctx);
         actRow.setOrientation(LinearLayout.HORIZONTAL);
 
         String updBtnLabel = (cachedUpd != null && cachedUpd.updateAvailable)
-                ? ("⬆ Update to " + cachedUpd.tagName)
+                ? ("Update to " + cachedUpd.tagName)
                 : "Check Updates";
         Button btnCheckUpd = ZyroxStudioUi.createPrimaryButton(ctx, updBtnLabel);
         btnCheckUpd.setOnClickListener(v -> {
@@ -241,7 +241,7 @@ public class AboutSecurityFragment extends Fragment {
         row.addView(btnHud, ZyroxStudioUi.spacedParam(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 6)));
 
-        Button btnPkgStore = ZyroxStudioUi.createPrimaryButton(ctx, "JRE / Turnip");
+        Button btnPkgStore = ZyroxStudioUi.createPrimaryButton(ctx, "Java & Drivers");
         btnPkgStore.setOnClickListener(v ->
                 git.artdeell.mojo.downloader.RuntimeDriverStoreDialog.showHub(requireContext(), this::renderGraphicsTab));
         row.addView(btnPkgStore, ZyroxStudioUi.spacedParam(
@@ -337,7 +337,7 @@ public class AboutSecurityFragment extends Fragment {
             info.addView(ZyroxStudioUi.createSubtitle(ctx, p.fileName + " • " + p.buttonCount + " Liquid Glass controls"));
             row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            Button btnAudit = ZyroxStudioUi.createSecondaryButton(ctx, "Audit", true);
+            Button btnAudit = ZyroxStudioUi.createSecondaryButton(ctx, "Check Layout", true);
             btnAudit.setOnClickListener(v -> auditControlProfile(p));
             row.addView(btnAudit, ZyroxStudioUi.spacedParam(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 4)));

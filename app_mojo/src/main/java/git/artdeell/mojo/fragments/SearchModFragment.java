@@ -390,6 +390,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
         pAll.setOnClickListener(v -> applyPlatform(pAll, SearchFilters.PLATFORM_ALL));
         pModrinth.setOnClickListener(v -> applyPlatform(pModrinth, SearchFilters.PLATFORM_MODRINTH));
+        if (pCurse != null && "DUMMY".equals(getString(R.string.curseforge_api_key))) {
+            pCurse.setVisibility(View.GONE);
+        }
         pCurse.setOnClickListener(v -> {
             if ("DUMMY".equals(getString(R.string.curseforge_api_key))) {
                 Toast.makeText(requireContext(), "CurseForge key not set — showing Modrinth catalog", Toast.LENGTH_SHORT).show();
@@ -826,7 +829,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                     meta.append(" • ").append(loaderTag);
                 }
                 if (git.artdeell.mojo.content.ModrinthContentInstaller.TYPE_MOD.equals(mActiveContentType)) {
-                    meta.append(" • Auto-deps");
+                    meta.append(" • Includes required files");
                 }
                 holder.versionMeta.setText(meta.toString());
                 holder.versionMeta.setVisibility(View.VISIBLE);

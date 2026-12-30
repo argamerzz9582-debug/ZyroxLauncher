@@ -1,18 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Zyrox Ultra-Clear Emerald-Crystal Liquid Glass Installed/Active Button -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
+    <item android:state_enabled="false">
         <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#4886EFAC" android:endColor="#2C34D399" />
-            <stroke android:width="1.25dp" android:color="#F4ECFDF5" />
+            <solid android:color="#66071F17" />
+            <stroke android:width="1dp" android:color="#42DCFCE7" />
             <corners android:radius="13dp" />
         </shape>
+    </item>
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#B80F3E2D" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270" android:startColor="#3886EFAC" android:endColor="#2034D399" />
+                    <stroke android:width="1.25dp" android:color="#F4ECFDF5" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#A80D3628" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270" android:startColor="#2C86EFAC" android:endColor="#1A34D399" />
+                    <stroke android:width="1.6dp" android:color="#FFECFDF5" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item>
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <gradient android:angle="270" android:startColor="#2C86EFAC" android:centerColor="#1634D399" android:endColor="#246EE7B7" />
+                    <solid android:color="#9E0B2E22" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270" android:startColor="#2686EFAC" android:centerColor="#1034D399" android:endColor="#1E6EE7B7" />
                     <stroke android:width="1.1dp" android:color="#CCDCFCE7" />
                     <corners android:radius="13dp" />
                 </shape>

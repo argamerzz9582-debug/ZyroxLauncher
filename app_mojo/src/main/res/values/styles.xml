@@ -98,7 +98,7 @@
         <item name="android:fontFamily">@font/noto_sans_bold</item>
         <item name="fontFamily">@font/noto_sans_bold</item>
         <item name="android:letterSpacing">0.03</item>
-        <item name="android:textSize">11.5sp</item>
+        <item name="android:textSize">12.5sp</item>
         <item name="android:textAllCaps">true</item>
     </style>
 
@@ -118,7 +118,7 @@
     <!-- Zyrox Typography & Component Styles -->
     <style name="Zyrox.SectionLabel" parent="Widget.AppCompat.TextView">
         <item name="android:textColor">@color/zyrox_amber</item>
-        <item name="android:textSize">9.5sp</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:letterSpacing">0.10</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:shadowColor">@color/zyrox_lg_shadow</item>
@@ -131,7 +131,7 @@
 
     <style name="Zyrox.NavItem" parent="Widget.AppCompat.Button">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">35dp</item>
+        <item name="android:layout_height">42dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:background">@drawable/bg_zyrox_nav_item</item>
@@ -147,7 +147,7 @@
         <item name="android:shadowDx">0</item>
         <item name="android:shadowDy">1</item>
         <item name="android:shadowRadius">3.5</item>
-        <item name="android:textSize">10.5sp</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:letterSpacing">0.03</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:singleLine">true</item>
@@ -159,7 +159,7 @@
 
     <style name="Zyrox.FilterChip" parent="Widget.AppCompat.TextView">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">28dp</item>
+        <item name="android:layout_height">34dp</item>
         <item name="android:gravity">center</item>
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">12dp</item>
@@ -170,7 +170,7 @@
         <item name="android:shadowDx">0</item>
         <item name="android:shadowDy">1</item>
         <item name="android:shadowRadius">2.5</item>
-        <item name="android:textSize">10sp</item>
+        <item name="android:textSize">11.5sp</item>
         <item name="android:letterSpacing">0.05</item>
         <item name="android:singleLine">true</item>
         <item name="android:clickable">true</item>
@@ -181,7 +181,7 @@
 
     <style name="Zyrox.HudPillAction" parent="Widget.AppCompat.TextView">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">32dp</item>
+        <item name="android:layout_height">36dp</item>
         <item name="android:gravity">center</item>
         <item name="android:paddingStart">10dp</item>
         <item name="android:paddingEnd">10dp</item>
@@ -191,7 +191,7 @@
         <item name="android:shadowDx">0</item>
         <item name="android:shadowDy">1</item>
         <item name="android:shadowRadius">2.5</item>
-        <item name="android:textSize">10sp</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:letterSpacing">0.05</item>
         <item name="android:singleLine">true</item>
         <item name="android:clickable">true</item>
@@ -224,7 +224,7 @@
     </style>
 
     <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
-        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_height">44dp</item>
     </style>
 
     <style name="ThickDivider">

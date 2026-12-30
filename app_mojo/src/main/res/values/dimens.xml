@@ -44,5 +44,5 @@
     <dimen name="zyrox_radius_xl">18dp</dimen>
     <dimen name="zyrox_stroke_outer">1.5dp</dimen>
     <dimen name="zyrox_stroke_inner">0.9dp</dimen>
-    <dimen name="zyrox_touch_min">40dp</dimen>
+    <dimen name="zyrox_touch_min">48dp</dimen>
 </resources>

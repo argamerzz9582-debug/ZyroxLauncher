@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -55,18 +56,22 @@ public class DownloadCenterFragment extends Fragment implements DownloadQueueMan
         LinearLayout root = ZyroxStudioUi.createGlassScreenRoot(ctx);
         LinearLayout panel = root.findViewById(android.R.id.content);
 
+        mSystemHeader = ZyroxStudioUi.createSubtitle(ctx, "Checking download queue & free storage...");
+        mSystemHeader.setPadding(0, 0, 0, ZyroxStudioUi.dp(ctx, 6));
+        panel.addView(mSystemHeader, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        HorizontalScrollView topScroll = new HorizontalScrollView(ctx);
+        topScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout top = new LinearLayout(ctx);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
 
-        mSystemHeader = ZyroxStudioUi.createSubtitle(ctx, "Checking download queue & free storage...");
-        top.addView(mSystemHeader, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Button btnPkgStore = ZyroxStudioUi.createPrimaryButton(ctx, "JRE / Turnip");
+        Button btnPkgStore = ZyroxStudioUi.createPrimaryButton(ctx, "Java & Drivers");
         btnPkgStore.setOnClickListener(v ->
                 git.artdeell.mojo.downloader.RuntimeDriverStoreDialog.showHub(requireContext(), null));
         top.addView(btnPkgStore, ZyroxStudioUi.spacedParam(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 5)));
+                ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), 0));
 
         Button btnFpsPack = ZyroxStudioUi.createSecondaryButton(ctx, "FPS Boost", true);
         btnFpsPack.setOnClickListener(v ->
@@ -100,7 +105,8 @@ public class DownloadCenterFragment extends Fragment implements DownloadQueueMan
         top.addView(btnClearHistory, ZyroxStudioUi.spacedParam(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 5)));
 
-        panel.addView(top);
+        topScroll.addView(top);
+        panel.addView(topScroll);
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.setFillViewport(true);
@@ -229,8 +235,8 @@ public class DownloadCenterFragment extends Fragment implements DownloadQueueMan
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
                 Toast.makeText(requireContext(),
-                        total > 0 ? ("Cleaned " + total + " leftover temporary .part/.tmp file(s).")
-                                : "Storage is already clean — no orphaned partial files found.",
+                        total > 0 ? ("Cleaned " + total + " leftover temporary file(s).")
+                                : "Storage is already clean — no leftover temporary files found.",
                         Toast.LENGTH_LONG).show();
                 renderQueue();
             });

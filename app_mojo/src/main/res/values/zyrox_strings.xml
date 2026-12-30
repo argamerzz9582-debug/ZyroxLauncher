@@ -3,7 +3,7 @@
     <!-- Global Zyrox 2.2 Starlight Firefly Shell & Brand -->
     <string name="zyrox_brand_title">ZYROX</string>
     <string name="zyrox_brand_subtitle">STARLIGHT  •  LAUNCHER</string>
-    <string name="zyrox_engine_watermark">ZYROX LAUNCHER v2.10.2</string>
+    <string name="zyrox_engine_watermark">ZYROX LAUNCHER v2.10.3</string>
     <string name="zyrox_pref_auto_update_title">Automatic Update Popup on Startup</string>
     <string name="zyrox_pref_auto_update_summary">Automatically detect new Zyrox GitHub releases on launch and prompt for verified 1-tap in-app update.</string>
     <string name="zyrox_pref_check_updates_now_title">Check for Launcher Updates</string>
@@ -12,29 +12,29 @@
     <string name="zyrox_waypoints_menu">Waypoints &amp; Death Markers</string>
     <string name="zyrox_action_import">Import JSON…</string>
     <string name="mcl_option_import_control">Import Control JSON…</string>
-    <string name="zyrox_pref_turnip_store_title">Turnip Driver &amp; Java Runtime Store</string>
-    <string name="zyrox_pref_turnip_store_summary">1-click install AdrenoTools Turnip (.adpkg) Vulkan drivers and JRE 8/17/21/25</string>
-    <string name="zyrox_pref_gpu_autopreset_title">Apply Smart GPU Auto-Preset</string>
-    <string name="zyrox_pref_gpu_autopreset_summary">Auto-tune renderer, resolution scale &amp; JVM memory for your Adreno / Mali / Xclipse GPU</string>
-    <string name="zyrox_pref_purge_shader_cache_title">Clear Mesa / Zink Shader Cache</string>
-    <string name="zyrox_pref_purge_shader_cache_summary">Purge cached Vulkan &amp; Freedreno pipeline caches after switching drivers</string>
+    <string name="zyrox_pref_turnip_store_title">Driver &amp; Java downloads</string>
+    <string name="zyrox_pref_turnip_store_summary">Download optional graphics drivers and Java versions needed by some mods.</string>
+    <string name="zyrox_pref_gpu_autopreset_title">Auto-optimize for my phone</string>
+    <string name="zyrox_pref_gpu_autopreset_summary">Automatically pick safe graphics and memory settings for your device.</string>
+    <string name="zyrox_pref_purge_shader_cache_title">Clear graphics cache</string>
+    <string name="zyrox_pref_purge_shader_cache_summary">Fixes visual glitches after changing graphics drivers.</string>
     <string name="zyrox_back">BACK</string>
     <string name="zyrox_home">HOME</string>
 
     <!-- Navigation Stack (Home Hub — Liquid Glass Command Center) -->
-    <string name="zyrox_nav_modpacks">STORE</string>
+    <string name="zyrox_nav_modpacks">Get Mods</string>
     <string name="zyrox_nav_instances">INSTANCES</string>
-    <string name="zyrox_nav_mods">MODS &amp; PACKS</string>
+    <string name="zyrox_nav_mods">Installed Mods</string>
     <string name="zyrox_nav_worlds">WORLDS</string>
     <string name="zyrox_nav_servers">SERVERS</string>
     <string name="zyrox_nav_skins">SKINS</string>
-    <string name="zyrox_nav_install_jar">INSTALL JAR</string>
+    <string name="zyrox_nav_install_jar">Install Mod File</string>
     <string name="zyrox_nav_controls">CONTROLS</string>
     <string name="zyrox_nav_settings">SETTINGS</string>
-    <string name="zyrox_nav_logs">LOGS</string>
+    <string name="zyrox_nav_logs">Help &amp; Logs</string>
     <string name="zyrox_nav_files">FILES</string>
-    <string name="zyrox_nav_downloads">QUEUE</string>
-    <string name="zyrox_nav_security">TRUST</string>
+    <string name="zyrox_nav_downloads">Downloads</string>
+    <string name="zyrox_nav_security">Safety &amp; Info</string>
 
     <!-- Real Log-Driven Game Launch Loading Lifecycle -->
     <string name="zyrox_loading_preparing">Initializing Java VM &amp; renderer…</string>
@@ -124,8 +124,8 @@
     <string name="zyrox_cat_misc">MISCELLANEOUS</string>
     <string name="zyrox_cat_experimental">EXPERIMENTAL</string>
     <string name="zyrox_cat_security">SECURITY &amp; GPU</string>
-    <string name="zyrox_pref_optimizer_title">Zyrox Game Optimizer</string>
-    <string name="zyrox_pref_optimizer_summary">Tune G1GC low-pause JVM flags, high-Hz display pacing, LMK memory guard, and safe options.txt defaults.</string>
+    <string name="zyrox_pref_optimizer_title">Performance mode</string>
+    <string name="zyrox_pref_optimizer_summary">Automatically adjusts game speed and smoothness settings for you.</string>
     <string name="zyrox_pref_animated_bg_title">Animated Minecraft backdrop</string>
     <string name="zyrox_pref_animated_bg_summary">Play the seamless Minecraft backdrop loop (or your custom .gif / .mp4). When off, a still frame is shown.</string>
     <string name="zyrox_pref_reduced_motion_title">Reduced motion</string>
@@ -169,11 +169,11 @@
     <string name="zyrox_ram_status_fmt">Allocated: %1$d MB  •  Free: %2$d MB / %3$d MB Total</string>
 
     <string-array name="zyrox_optimizer_mode_names">
-        <item>Auto Smart (Low-Pause G1GC + Safe Defaults)</item>
-        <item>Competitive Max FPS (90/120 Hz + Max Throughput)</item>
-        <item>Balanced Smooth (Crisp Visuals + Smooth Frame Pacing)</item>
-        <item>Shader Ready (Tuned for Iris / OptiFine Shaders)</item>
-        <item>Off (Unmodified Vanilla Flags)</item>
+        <item>Recommended (Smooth &amp; Safe)</item>
+        <item>Max FPS (Best for PvP)</item>
+        <item>Balanced (Good looks &amp; FPS)</item>
+        <item>Shaders (Best for visual packs)</item>
+        <item>Off (Default Minecraft)</item>
     </string-array>
     <string-array name="zyrox_optimizer_mode_values">
         <item>auto</item>
@@ -187,7 +187,7 @@
     <string name="zyrox_microsoft_login">MICROSOFT LOGIN</string>
     <string name="zyrox_elyby_login">ELY.BY LOGIN</string>
     <string name="zyrox_or_offline">OR OFFLINE / LOCAL PROFILE</string>
-    <string name="zyrox_offline_hint">Enter SteveName…</string>
+    <string name="zyrox_offline_hint">Choose a player name</string>
     <string name="zyrox_add_offline">ADD OFFLINE ACCOUNT</string>
     <string name="zyrox_badge_microsoft">PREMIUM ACCOUNT</string>
     <string name="zyrox_badge_elyby">ELY.BY ACCOUNT</string>
@@ -208,7 +208,7 @@
     <string name="zyrox_hud_save">SAVE</string>
     <string name="zyrox_hud_more">MORE</string>
     <string name="zyrox_hud_exit">EXIT</string>
-    <string name="zyrox_hud_hint">TAP ANY CONTROL TO EDIT OR DUPLICATE  •  PRESETS / UNDO / REDO / 8DP SNAP GRID READY</string>
+    <string name="zyrox_hud_hint">Tap a button to edit • Drag to move</string>
 
     <!-- Crash Analyzer (Zyrox Guard) & Log Inspector + Installer -->
     <string name="zyrox_safe_mode_apply">SAFE MODE</string>
@@ -244,7 +244,7 @@
     <string name="zyrox_pref_backdrop_power_summary">Show a still frame while Battery Saver is on or the phone is overheating.</string>
 
     <!-- AI Friend Studio, Local GGUF Manager & In-Game Companion Overlay -->
-    <string name="zyrox_nav_ai_friend" translatable="false">AI FRIEND  •  CO-OP BOT</string>
+    <string name="zyrox_nav_ai_friend" translatable="false">AI Companion</string>
     <string name="zyrox_title_ai_friend" translatable="false">AI FRIEND STUDIO</string>
     <string name="zyrox_action_summon_ai" translatable="false">SUMMON BOT</string>
     <string name="zyrox_action_dismiss_ai" translatable="false">DISMISS BOT</string>

@@ -18,6 +18,9 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.kdt.mcgui.ProgressLayout;
@@ -330,7 +333,7 @@ public class MainMenuFragment extends Fragment {
                 }
                 if (mQuickServerPill != null) {
                     if (fQuickAddr != null && !fQuickAddr.isEmpty()) {
-                        mQuickServerPill.setText("⚡ QUICK JOIN  ·  " + fQuickName);
+                        mQuickServerPill.setText("QUICK JOIN  ·  " + fQuickName);
                         mQuickServerPill.setVisibility(View.VISIBLE);
                         attachLiquidPressSpring(mQuickServerPill);
                         mQuickServerPill.setOnClickListener(v -> {
@@ -392,7 +395,7 @@ public class MainMenuFragment extends Fragment {
             if (hasUpdate) {
                 String tag = info.tagName.startsWith("v") || info.tagName.startsWith("V")
                         ? info.tagName : ("v" + info.versionClean);
-                mUpdatePill.setText("⬆ UPDATE " + tag.toUpperCase(Locale.ROOT)
+                mUpdatePill.setText("UPDATE " + tag.toUpperCase(Locale.ROOT)
                         + " READY  ·  TAP TO INSTALL");
                 mUpdatePill.setVisibility(View.VISIBLE);
                 attachLiquidPressSpring(mUpdatePill);
@@ -472,26 +475,63 @@ public class MainMenuFragment extends Fragment {
 
     public void refreshCutoutSafeZones() {
         View root = getView();
-        if (root == null || !isAdded() || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return;
-        android.view.WindowInsets rootInsets = requireActivity().getWindow().getDecorView().getRootWindowInsets();
-        if (rootInsets == null) return;
-        android.view.DisplayCutout cutout = rootInsets.getDisplayCutout();
-        int safeRight = cutout != null ? cutout.getSafeInsetRight() : 0;
+        if (root == null || !isAdded()) return;
+        WindowInsetsCompat windowInsets = ViewCompat.getRootWindowInsets(root);
+        if (windowInsets == null) return;
+        Insets safe = windowInsets.getInsets(
+                WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.systemBars());
+        int safeLeft = safe.left;
+        int safeTop = safe.top;
+        int safeRight = safe.right;
+        int safeBottom = safe.bottom;
+
         float density = getResources().getDisplayMetrics().density;
         int baseDockW = Math.round(286f * density);
         int pad14 = Math.round(14f * density);
+        int pad10 = Math.round(10f * density);
+        int pad7 = Math.round(7f * density);
 
         View rightDock = root.findViewById(R.id.zyrox_left_dock);
         if (rightDock != null) {
             android.view.ViewGroup.LayoutParams lp = rightDock.getLayoutParams();
             int targetW = baseDockW + safeRight;
-            int targetPadRight = pad14 + safeRight;
             if (lp.width != targetW) {
                 lp.width = targetW;
                 rightDock.setLayoutParams(lp);
             }
-            if (rightDock.getPaddingRight() != targetPadRight) {
-                rightDock.setPadding(pad14, rightDock.getPaddingTop(), targetPadRight, rightDock.getPaddingBottom());
+            int targetPadTop = pad10 + safeTop;
+            int targetPadRight = pad14 + safeRight;
+            int targetPadBottom = pad7 + safeBottom;
+            if (rightDock.getPaddingLeft() != pad14
+                    || rightDock.getPaddingTop() != targetPadTop
+                    || rightDock.getPaddingRight() != targetPadRight
+                    || rightDock.getPaddingBottom() != targetPadBottom) {
+                rightDock.setPadding(pad14, targetPadTop, targetPadRight, targetPadBottom);
+            }
+        }
+
+        View heroBrand = root.findViewById(R.id.zyrox_hero_brand);
+        if (heroBrand != null && heroBrand.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+            android.view.ViewGroup.MarginLayoutParams mlp =
+                    (android.view.ViewGroup.MarginLayoutParams) heroBrand.getLayoutParams();
+            int targetTop = Math.round(20f * density) + safeTop;
+            if (mlp.leftMargin != safeLeft || mlp.topMargin != targetTop) {
+                mlp.leftMargin = safeLeft;
+                mlp.topMargin = targetTop;
+                heroBrand.setLayoutParams(mlp);
+            }
+        }
+
+        View quickPill = root.findViewById(R.id.tv_home_quick_server_pill);
+        if (quickPill != null && quickPill.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+            android.view.ViewGroup.MarginLayoutParams mlp =
+                    (android.view.ViewGroup.MarginLayoutParams) quickPill.getLayoutParams();
+            int targetStart = Math.round(16f * density) + safeLeft;
+            int targetBottom = Math.round(12f * density) + safeBottom;
+            if (mlp.getMarginStart() != targetStart || mlp.bottomMargin != targetBottom) {
+                mlp.setMarginStart(targetStart);
+                mlp.bottomMargin = targetBottom;
+                quickPill.setLayoutParams(mlp);
             }
         }
     }

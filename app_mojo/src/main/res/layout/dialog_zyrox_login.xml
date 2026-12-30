@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/zyrox_vault_modal"
-    android:layout_width="550dp"
+    android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:maxHeight="320dp"
     android:layout_gravity="center"
@@ -35,7 +35,7 @@
                 android:layout_height="match_parent"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_default_steve_head"
-                android:contentDescription="@string/zyrox_title_account_vault" />
+                android:contentDescription="Selected account skin preview" />
         </FrameLayout>
 
         <TextView
@@ -139,7 +139,7 @@
             <com.kdt.mcgui.MineButton
                 android:id="@+id/button_elyby_authentication"
                 android:layout_width="match_parent"
-                android:layout_height="36dp"
+                android:layout_height="44dp"
                 android:layout_marginTop="7dp"
                 android:tag="custom_bg"
                 android:background="@drawable/btn_zyrox_secondary"
@@ -187,7 +187,7 @@
             <com.kdt.mcgui.MineEditText
                 android:id="@+id/login_edit_email"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_zyrox_input"
                 android:paddingHorizontal="12dp"
                 android:hint="@string/zyrox_offline_hint"
@@ -203,7 +203,7 @@
             <com.kdt.mcgui.MineButton
                 android:id="@+id/button_local_authentication"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="44dp"
                 android:layout_marginTop="8dp"
                 android:tag="custom_bg"
                 android:background="@drawable/btn_zyrox_secondary"

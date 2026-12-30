@@ -2,15 +2,29 @@
 <!-- Zyrox Starlight Crystal Liquid Glass Home Studio Action Tile -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <solid android:color="#660A101E" />
+            <stroke android:width="0.9dp" android:color="#3CF0F7FF" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+
     <item android:state_pressed="true">
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
+                    <solid android:color="#B30D1528" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
                     <gradient
                         android:angle="270"
-                        android:startColor="#4EE5F0FE"
-                        android:centerColor="#3097BEF4"
-                        android:endColor="#42B7D3F9" />
+                        android:startColor="#3CE5F0FE"
+                        android:centerColor="#1E97BEF4"
+                        android:endColor="#2EB7D3F9" />
                     <stroke android:width="1.3dp" android:color="#F8F7FAFF" />
                     <corners android:radius="13dp" />
                 </shape>
@@ -25,11 +39,21 @@
     </item>
 
     <item android:state_focused="true">
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#3CEBF3FE" android:endColor="#28BBD5F8" />
-            <stroke android:width="1.5dp" android:color="#FFFAFCFF" />
-            <corners android:radius="13dp" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#A60C1324" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270" android:startColor="#2CEBF3FE" android:endColor="#1CBBD5F8" />
+                    <stroke android:width="1.5dp" android:color="#FFFAFCFF" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 
     <item>
@@ -37,7 +61,7 @@
             <!-- Subtle plum glass base for crisp contrast over sunlit cherry blossoms -->
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="#280A101E" />
+                    <solid android:color="#990A101E" />
                     <stroke android:width="0.8dp" android:color="#34080D18" />
                     <corners android:radius="13dp" />
                 </shape>

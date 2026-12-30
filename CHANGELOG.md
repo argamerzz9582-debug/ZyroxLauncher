@@ -2,6 +2,14 @@
 
 All notable changes to **Zyrox Launcher** are documented in this file.
 
+## [2.10.3] — 2026-12-30
+
+### Polished & Improved (UI/UX, Accessibility & New-User Clarity)
+- **Settings & Copy Fixes:** Removed profanity from experimental header, fixed VSync copy-paste subtitle, fixed broken `$%1l` format specifier in `migration_progress_space`, clarified destructive controller reset subtitle, changed `disableServerBlocklist` default to `false`, removed duplicate `force_english` / notification preferences from `pref_misc.xml`, fixed `dialog_per_version_control` `inputType` & added spinner labels, and bumped `dialog_app_update` button heights.
+- **Design System & Readability:** Deepened dark translucent scrims across glass buttons, cards, docks, action tiles, and danger badges (`btn_zyrox_*`, `bg_zyrox_*`) for stronger WCAG contrast over bright animated video frames; raised `zyrox_touch_min` to `48dp`; lifted sub-`12sp` typography across `styles.xml` and `ZyroxStudioUi`; added `state_focused` / `state_enabled="false"` states; added accessibility metadata and `sp` scaling to `SkinCharacterPreviewView`.
+- **Home, Onboarding & Auth A11y:** Applied all 4 display cutout / system bar safe-zone edges in `MainMenuFragment`, fixed 3 incorrect `contentDescription` labels, raised touch targets on account/vault rows and custom controls toolbar, made `dialog_zyrox_login` and `fragment_local_login` responsive on portrait phones, added selectable state + plain-English copy to Onboarding wizard, and added beginner helper subtitles to `fragment_profile_type.xml`.
+- **Studios & Mod Store UX:** Wrapped `ServerManager`, `WorldManager`, and `DownloadCenter` top bars in `HorizontalScrollView`; defaulted `AiFriendFragment` to the **Chat** tab with friendly labels (`AI Setup`, `Join World`, `Chat`); added delete confirmations for Servers and Logs; renamed technical jargon (`Host Room`, `Join Code`, `Settings`, `Check & Clean Up`, `Java & Drivers`, `Reset`); hid duplicate Store filter chips and unconfigured CurseForge pill; and simplified `fragment_instance_editor.xml` labels.
+
 ## [2.10.2] — 2026-12-30
 
 ### Fixed & Hardened (Multi-Agent Deep Audit)

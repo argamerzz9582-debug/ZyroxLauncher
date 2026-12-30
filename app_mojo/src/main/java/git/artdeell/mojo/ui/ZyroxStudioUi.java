@@ -147,12 +147,12 @@ public final class ZyroxStudioUi {
         btn.setTextColor(ZyroxLiquidGlassDrawable.GLYPH_SNOW_WHITE);
         btn.setShadowLayer(3.5f, 0f, 1.0f, ZyroxLiquidGlassDrawable.GLYPH_SHADOW_COLOR);
         btn.setLetterSpacing(0.025f);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 9.5f : 10.5f);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 11f : 12f);
         btn.setIncludeFontPadding(false);
         btn.setStateListAnimator(null);
         btn.setElevation(0f);
         btn.setTypeface(getDisplayFont(ctx), Typeface.BOLD);
-        int minH = dp(ctx, compact ? 34 : 38);
+        int minH = dp(ctx, compact ? 40 : 44);
         btn.setMinHeight(minH);
         btn.setMinimumHeight(minH);
         btn.setMinWidth(0);
@@ -206,7 +206,7 @@ public final class ZyroxStudioUi {
         TextView tv = new TextView(ctx);
         tv.setText(text);
         tv.setTextColor(ContextCompat.getColor(ctx, R.color.zyrox_text_primary));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         tv.setTypeface(getDisplayFont(ctx), Typeface.BOLD);
         return tv;
     }
@@ -216,7 +216,7 @@ public final class ZyroxStudioUi {
         TextView tv = new TextView(ctx);
         tv.setText(text);
         tv.setTextColor(ContextCompat.getColor(ctx, R.color.zyrox_text_subtle));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         return tv;
     }
 
@@ -227,7 +227,7 @@ public final class ZyroxStudioUi {
         tv.setBackgroundResource(warningOrDanger ? R.drawable.bg_zyrox_badge_danger : R.drawable.bg_zyrox_badge);
         tv.setTextColor(ContextCompat.getColor(ctx,
                 warningOrDanger ? R.color.zyrox_danger : R.color.zyrox_lg_text));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         tv.setAllCaps(true);
         tv.setLetterSpacing(0.05f);
         tv.setPadding(dp(ctx, 7), dp(ctx, 2.5f), dp(ctx, 7), dp(ctx, 2.5f));
@@ -254,7 +254,7 @@ public final class ZyroxStudioUi {
         TextView tv = new TextView(ctx);
         tv.setText(text);
         tv.setTextColor(ContextCompat.getColor(ctx, R.color.zyrox_amber));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         tv.setLetterSpacing(0.06f);
         tv.setAllCaps(true);
         tv.setTypeface(getDisplayFont(ctx), Typeface.BOLD);
@@ -344,9 +344,12 @@ public final class ZyroxStudioUi {
             mPixelPaint.setDither(false);
             mLabelPaint.setColor(0xD8E2ECFF);
             mLabelPaint.setTextAlign(Paint.Align.CENTER);
-            mLabelPaint.setTextSize(9.5f * context.getResources().getDisplayMetrics().density);
+            mLabelPaint.setTextSize(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 10.5f, context.getResources().getDisplayMetrics()));
             setBackgroundResource(R.drawable.bg_zyrox_terminal);
             setClickable(true);
+            setFocusable(true);
+            setContentDescription("Skin 3D preview. Drag to rotate, double tap to flip.");
         }
 
         public void setSkin(@Nullable Bitmap bitmap, @NonNull SkinStudioManager.SkinModel model) {

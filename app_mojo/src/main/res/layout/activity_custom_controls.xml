@@ -38,10 +38,9 @@
             android:paddingVertical="4dp"
             android:text="@string/zyrox_hud_hint"
             android:textColor="@color/zyrox_text_muted"
-            android:textSize="8.5sp"
-            android:letterSpacing="0.06"
-            android:fontFamily="@font/minecraft_pixel"
-            app:fontFamily="@font/minecraft_pixel"
+            android:textSize="11sp"
+            android:letterSpacing="0.02"
+            android:fontFamily="sans-serif"
             android:clickable="false"
             android:focusable="false" />
 
@@ -66,7 +65,7 @@
 
             <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="44dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="8dp">
@@ -74,19 +73,19 @@
                 <!-- Minimize toolbar into compact amber pill -->
                 <ImageButton
                     android:id="@+id/btn_hud_collapse"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:background="@drawable/bg_zyrox_badge"
-                    android:padding="5dp"
+                    android:padding="9dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_px_close"
                     app:tint="@color/zyrox_amber"
-                    android:contentDescription="@string/zyrox_hud_more" />
+                    android:contentDescription="Hide toolbar" />
 
                 <TextView
                     android:id="@+id/btn_hud_add_button"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="6dp"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"
@@ -100,7 +99,7 @@
                 <TextView
                     android:id="@+id/btn_hud_add_drawer"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"
@@ -114,7 +113,7 @@
                 <TextView
                     android:id="@+id/btn_hud_add_joystick"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"
@@ -134,7 +133,7 @@
                 <TextView
                     android:id="@+id/btn_hud_presets"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"
                     android:background="@drawable/btn_zyrox_secondary"
@@ -147,7 +146,7 @@
                 <TextView
                     android:id="@+id/btn_hud_undo"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="8dp"
@@ -161,7 +160,7 @@
                 <TextView
                     android:id="@+id/btn_hud_redo"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="8dp"
@@ -175,7 +174,7 @@
                 <TextView
                     android:id="@+id/btn_hud_snap"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="8dp"
@@ -189,7 +188,7 @@
                 <TextView
                     android:id="@+id/btn_hud_load"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"
@@ -203,7 +202,7 @@
                 <TextView
                     android:id="@+id/btn_hud_save"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
@@ -218,7 +217,7 @@
                 <TextView
                     android:id="@+id/drawer_button"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"
@@ -232,7 +231,7 @@
                 <TextView
                     android:id="@+id/btn_hud_exit"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="36dp"
                     android:layout_marginStart="5dp"
                     android:gravity="center"
                     android:paddingHorizontal="9dp"

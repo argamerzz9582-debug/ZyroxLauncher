@@ -13,6 +13,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
@@ -78,7 +79,7 @@ public class LogInspectorFragment extends Fragment {
         mGuardActionBtn = view.findViewById(R.id.btn_log_guard_action);
 
         view.findViewById(R.id.btn_log_refresh).setOnClickListener(v -> loadLatestLog());
-        view.findViewById(R.id.btn_log_clear).setOnClickListener(v -> clearLatestLog());
+        view.findViewById(R.id.btn_log_clear).setOnClickListener(v -> confirmClearLatestLog());
         view.findViewById(R.id.btn_log_copy).setOnClickListener(v -> copyLog(v.getContext()));
         View exportBtn = view.findViewById(R.id.btn_log_export);
         if (exportBtn != null) {
@@ -154,7 +155,7 @@ public class LogInspectorFragment extends Fragment {
             CharSequence highlighted = ZyroxLogHighlighter.highlightBlock(redacted);
             boolean hasCrash = diagnosis.category != ZyroxCrashAnalyzer.Category.NO_CRASH_DETECTED;
             String meta = String.format(Locale.ROOT,
-                    "latestlog.txt  •  %.1f KB  •  AUTO-REDACTED", totalLen / 1024f);
+                    "latestlog.txt  •  %.1f KB  •  SECRETS HIDDEN", totalLen / 1024f);
 
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
@@ -256,6 +257,17 @@ public class LogInspectorFragment extends Fragment {
             mStatusBadge.setBackgroundResource(R.drawable.bg_zyrox_badge);
             mStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.zyrox_lg_text));
         }
+    }
+
+    private void confirmClearLatestLog() {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        new AlertDialog.Builder(ctx)
+                .setTitle("Clear Log?")
+                .setMessage("This will erase the current game log (latestlog.txt). Export or share it first if you need it for troubleshooting.")
+                .setPositiveButton("Clear", (d, w) -> clearLatestLog())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void clearLatestLog() {

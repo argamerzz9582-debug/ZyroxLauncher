@@ -44,6 +44,16 @@
                 android:layout_height="44dp"
                 android:text="@string/create_instance_vanilla" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:text="No mods — pure official Minecraft"
+                android:textColor="@color/zyrox_text_secondary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif" />
+
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/optifine_profile"
                 android:layout_width="match_parent"
@@ -67,6 +77,16 @@
                 android:fontFamily="@font/minecraft_pixel"
                 app:fontFamily="@font/minecraft_pixel"
                 android:text="@string/modpack_install_instance_button" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:text="Pre-built collections of mods"
+                android:textColor="@color/zyrox_text_secondary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/modded_profile_bta"
@@ -115,6 +135,16 @@
                 app:fontFamily="@font/minecraft_pixel"
                 android:text="@string/modloader_dl_install_fabric_instance" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:text="Recommended — Fast mods &amp; shaders"
+                android:textColor="@color/zyrox_text_secondary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif" />
+
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/modded_profile_forge"
                 android:layout_width="match_parent"
@@ -127,6 +157,16 @@
                 app:fontFamily="@font/minecraft_pixel"
                 android:text="@string/modloader_dl_install_forge_instance" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:text="Classic &amp; big mods"
+                android:textColor="@color/zyrox_text_secondary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif" />
+
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/modded_profile_neoforge"
                 android:layout_width="match_parent"
@@ -138,6 +178,16 @@
                 android:fontFamily="@font/minecraft_pixel"
                 app:fontFamily="@font/minecraft_pixel"
                 android:text="@string/modloader_dl_install_neoforge_instance" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:text="Modern Forge for big mods"
+                android:textColor="@color/zyrox_text_secondary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/modded_profile_quilt"

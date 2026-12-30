@@ -90,6 +90,7 @@ public class OnboardingWizardFragment extends Fragment {
     private TextView mPreviewName, mPreviewBadge, mStep1Status;
     private EditText mOfflineEdit;
     private TextView mCalHeadline, mCalGpu, mCalRam, mCalJava, mCalDetail;
+    private View mCardAuthMicrosoft, mCardAuthElyby, mCardAuthOffline;
     private View mCardVanilla, mCardFps, mCardPvp;
     private TextView mStep3Status;
     public static final String ARG_INITIAL_STEP = "initial_step";
@@ -197,6 +198,10 @@ public class OnboardingWizardFragment extends Fragment {
         mCalJava = view.findViewById(R.id.tv_cal_metric_java);
         mCalDetail = view.findViewById(R.id.tv_calibration_detail);
 
+        mCardAuthMicrosoft = view.findViewById(R.id.card_auth_microsoft);
+        mCardAuthElyby = view.findViewById(R.id.card_auth_elyby);
+        mCardAuthOffline = view.findViewById(R.id.card_auth_offline);
+
         mCardVanilla = view.findViewById(R.id.card_preset_vanilla);
         mCardFps = view.findViewById(R.id.card_preset_fps);
         mCardPvp = view.findViewById(R.id.card_preset_pvp);
@@ -218,16 +223,38 @@ public class OnboardingWizardFragment extends Fragment {
         }
 
         // Step 1 listeners (single login flow — OAuth returns directly to Step 2)
-        view.findViewById(R.id.btn_onboard_microsoft).setOnClickListener(v -> {
+        View btnMicrosoft = view.findViewById(R.id.btn_onboard_microsoft);
+        View btnElyby = view.findViewById(R.id.btn_onboard_elyby);
+        btnMicrosoft.setOnClickListener(v -> {
+            selectAuthCard(mCardAuthMicrosoft);
             sAwaitingOAuthReturn = true;
             Tools.swapFragment(requireActivity(),
                     MicrosoftLoginFragment.class, MicrosoftLoginFragment.TAG, null);
         });
-        view.findViewById(R.id.btn_onboard_elyby).setOnClickListener(v -> {
+        btnElyby.setOnClickListener(v -> {
+            selectAuthCard(mCardAuthElyby);
             sAwaitingOAuthReturn = true;
             Tools.swapFragment(requireActivity(),
                     ElyByLoginFragment.class, ElyByLoginFragment.TAG, null);
         });
+        if (mCardAuthMicrosoft != null) {
+            mCardAuthMicrosoft.setOnClickListener(v -> {
+                selectAuthCard(mCardAuthMicrosoft);
+                btnMicrosoft.performClick();
+            });
+        }
+        if (mCardAuthElyby != null) {
+            mCardAuthElyby.setOnClickListener(v -> {
+                selectAuthCard(mCardAuthElyby);
+                btnElyby.performClick();
+            });
+        }
+        if (mCardAuthOffline != null) {
+            mCardAuthOffline.setOnClickListener(v -> {
+                selectAuthCard(mCardAuthOffline);
+                if (mOfflineEdit != null) mOfflineEdit.requestFocus();
+            });
+        }
 
         mOfflineEdit.addTextChangedListener(new TextWatcher() {
             @Override
@@ -454,11 +481,11 @@ public class OnboardingWizardFragment extends Fragment {
                 mRecommendedGpuPreset = preset;
                 if (mCalHeadline != null) mCalHeadline.setText(plainSummary);
                 if (mCalGpu != null) {
-                    mCalGpu.setText("GPU Engine\n" + preset.presetName);
+                    mCalGpu.setText("Graphics: Smooth (Auto)\n" + preset.presetName);
                 }
                 if (mCalRam != null) {
                     mCalRam.setText(String.format(Locale.US,
-                            "Safe JVM Heap\n%,d MB / %.1f GB RAM",
+                            "Game Memory\n%,d MB / %.1f GB RAM",
                             safeHeapMb, totalRamMb / 1024f));
                 }
                 if (mCalJava != null) {
@@ -473,17 +500,32 @@ public class OnboardingWizardFragment extends Fragment {
         });
     }
 
+    private void selectAuthCard(@Nullable View selectedCard) {
+        if (mCardAuthMicrosoft != null) {
+            mCardAuthMicrosoft.setSelected(selectedCard == mCardAuthMicrosoft);
+        }
+        if (mCardAuthElyby != null) {
+            mCardAuthElyby.setSelected(selectedCard == mCardAuthElyby);
+        }
+        if (mCardAuthOffline != null) {
+            mCardAuthOffline.setSelected(selectedCard == mCardAuthOffline);
+        }
+    }
+
     private void selectPreset(int preset) {
         mSelectedPreset = preset;
         if (mCardVanilla != null) {
+            mCardVanilla.setSelected(preset == PRESET_VANILLA_SMOOTH);
             mCardVanilla.setBackgroundResource(preset == PRESET_VANILLA_SMOOTH
                     ? R.drawable.bg_zyrox_glass_surface : R.drawable.bg_zyrox_glass_card);
         }
         if (mCardFps != null) {
+            mCardFps.setSelected(preset == PRESET_FPS_BOOSTED);
             mCardFps.setBackgroundResource(preset == PRESET_FPS_BOOSTED
                     ? R.drawable.bg_zyrox_glass_surface : R.drawable.bg_zyrox_glass_card);
         }
         if (mCardPvp != null) {
+            mCardPvp.setSelected(preset == PRESET_PVP_READY);
             mCardPvp.setBackgroundResource(preset == PRESET_PVP_READY
                     ? R.drawable.bg_zyrox_glass_surface : R.drawable.bg_zyrox_glass_card);
         }

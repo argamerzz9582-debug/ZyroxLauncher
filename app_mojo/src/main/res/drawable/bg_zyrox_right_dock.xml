@@ -6,9 +6,9 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="0"
-                android:startColor="#340B1120"
-                android:centerColor="#400C1322"
-                android:endColor="#4C0A101F" />
+                android:startColor="#990A101F"
+                android:centerColor="#A60A101F"
+                android:endColor="#B30A101F" />
         </shape>
     </item>
     <!-- 2. Delicate starlight-ice top-down skylight sheen -->

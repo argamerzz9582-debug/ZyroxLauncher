@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -68,24 +69,28 @@ public class ServerManagerFragment extends Fragment {
         LinearLayout root = ZyroxStudioUi.createGlassScreenRoot(ctx);
         LinearLayout panel = root.findViewById(android.R.id.content);
 
+        mHeaderLine = ZyroxStudioUi.createSubtitle(ctx, "Loading saved servers...");
+        mHeaderLine.setPadding(0, 0, 0, ZyroxStudioUi.dp(ctx, 6));
+        panel.addView(mHeaderLine, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        HorizontalScrollView topScroll = new HorizontalScrollView(ctx);
+        topScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout topBar = new LinearLayout(ctx);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
 
-        mHeaderLine = ZyroxStudioUi.createSubtitle(ctx, "Loading saved servers...");
-        topBar.addView(mHeaderLine, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
         Button btnLan = ZyroxStudioUi.createSecondaryButton(ctx, "Scan LAN", true);
         btnLan.setOnClickListener(v -> runLanWorldScan());
         topBar.addView(btnLan, ZyroxStudioUi.spacedParam(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 5)));
+                ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), 0));
 
-        Button btnHostRoom = ZyroxStudioUi.createSecondaryButton(ctx, "Host ZYX", true);
+        Button btnHostRoom = ZyroxStudioUi.createSecondaryButton(ctx, "Host Room", true);
         btnHostRoom.setOnClickListener(v -> showHostRoomBridgeDialog());
         topBar.addView(btnHostRoom, ZyroxStudioUi.spacedParam(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 5)));
 
-        Button btnJoinRoom = ZyroxStudioUi.createSecondaryButton(ctx, "Join ZYX", true);
+        Button btnJoinRoom = ZyroxStudioUi.createSecondaryButton(ctx, "Join Code", true);
         btnJoinRoom.setOnClickListener(v -> showJoinRoomBridgeDialog());
         topBar.addView(btnJoinRoom, ZyroxStudioUi.spacedParam(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 5)));
@@ -130,7 +135,8 @@ public class ServerManagerFragment extends Fragment {
         topBar.addView(btnAdd, ZyroxStudioUi.spacedParam(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 6)));
 
-        panel.addView(topBar);
+        topScroll.addView(topBar);
+        panel.addView(topScroll);
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.setFillViewport(true);
@@ -434,10 +440,15 @@ public class ServerManagerFragment extends Fragment {
                 .setNegativeButton(android.R.string.cancel, null);
 
         if (existing != null) {
-            builder.setNeutralButton("Delete", (d, w) -> {
-                mServers.remove(existing);
-                saveAndRender();
-            });
+            builder.setNeutralButton("Delete", (d, w) -> new AlertDialog.Builder(ctx)
+                    .setTitle("Delete \"" + existing.name + "\"?")
+                    .setMessage("Remove this server (" + existing.address + ") from your saved server list?")
+                    .setPositiveButton("Delete", (cd, cw) -> {
+                        mServers.remove(existing);
+                        saveAndRender();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show());
         }
         builder.show();
     }
@@ -534,14 +545,13 @@ public class ServerManagerFragment extends Fragment {
         form.setPadding(pad, ZyroxStudioUi.dp(ctx, 10), pad, ZyroxStudioUi.dp(ctx, 4));
 
         TextView hint = new TextView(ctx);
-        hint.setText("Open your singleplayer world -> Pause -> Open to LAN, then enter the LAN port below (default 25565) to generate an instant ZYX-XXXX room code:");
+        hint.setText("Open your singleplayer world -> Pause -> Open to LAN. Minecraft shows a 5-digit port in chat (e.g. 54321) — enter it below to generate a room code:");
         hint.setTextColor(0xFFD6E4F8);
         hint.setTextSize(12f);
         form.addView(hint);
 
         final EditText portInput = new EditText(ctx);
-        portInput.setHint("Minecraft LAN Port (e.g. 25565)");
-        portInput.setText("25565");
+        portInput.setHint("5-digit LAN port from chat (e.g. 54321)");
         portInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         portInput.setSingleLine(true);
         form.addView(portInput);

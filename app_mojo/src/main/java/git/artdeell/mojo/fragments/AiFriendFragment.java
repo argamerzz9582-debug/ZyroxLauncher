@@ -120,7 +120,7 @@ public class AiFriendFragment extends Fragment implements StateListener {
     private static final long RUNTIME_DIAG_CACHE_TTL_MS = 2000L;
 
     private AiFriendManager mManager;
-    private int mActiveTab = TAB_BRAIN_MODELS;
+    private int mActiveTab = TAB_COMMAND_CONSOLE;
     private final AtomicBoolean mRuntimeDiagInFlight = new AtomicBoolean(false);
     private volatile String mCachedRuntimeDiag = null;
     private volatile long mCachedRuntimeDiagTimeMs = 0L;
@@ -207,9 +207,9 @@ public class AiFriendFragment extends Fragment implements StateListener {
         tabRowLp.bottomMargin = ZyroxStudioUi.dp(ctx, 8);
         tabRow.setLayoutParams(tabRowLp);
 
-        mTabBtnBrain = ZyroxStudioUi.createTabButton(ctx, "AI BRAIN & GGUF");
-        mTabBtnWorld = ZyroxStudioUi.createTabButton(ctx, "WORLD & BOT");
-        mTabBtnConsole = ZyroxStudioUi.createTabButton(ctx, "LIVE CONSOLE");
+        mTabBtnBrain = ZyroxStudioUi.createTabButton(ctx, "AI Setup");
+        mTabBtnWorld = ZyroxStudioUi.createTabButton(ctx, "Join World");
+        mTabBtnConsole = ZyroxStudioUi.createTabButton(ctx, "Chat");
 
         addWeightedView(tabRow, mTabBtnBrain, 1f, 4);
         addWeightedView(tabRow, mTabBtnWorld, 1f, 4);
@@ -315,7 +315,7 @@ public class AiFriendFragment extends Fragment implements StateListener {
         Bundle args = getArguments();
         if (args == null) return;
         if (args.containsKey(ARG_INITIAL_TAB)) {
-            mActiveTab = args.getInt(ARG_INITIAL_TAB, TAB_BRAIN_MODELS);
+            mActiveTab = args.getInt(ARG_INITIAL_TAB, TAB_COMMAND_CONSOLE);
             args.remove(ARG_INITIAL_TAB);
         }
         String modeStr = args.getString(ARG_PRESET_TARGET_MODE, null);
@@ -927,7 +927,7 @@ public class AiFriendFragment extends Fragment implements StateListener {
         LinearLayout catalogHdrCard = ZyroxStudioUi.createItemCard(ctx);
         catalogHdrCard.addView(ZyroxStudioUi.createSectionLabel(ctx, "BUILT-IN QUANTIZED GGUF MODEL DOWNLOADER"));
         catalogHdrCard.addView(ZyroxStudioUi.createSubtitle(ctx,
-                "Verified Q4_K_M models streamed over HTTPS with .part crash-safe resume and automatic GGUF header validation."));
+                "Download a small AI brain to run without internet. Downloads safely resume if interrupted."));
         mBrainContentHost.addView(catalogHdrCard);
 
         for (final CatalogModel cat : GgufModelManager.BUILTIN_CATALOG) {
@@ -1300,7 +1300,7 @@ public class AiFriendFragment extends Fragment implements StateListener {
         // 3. Companion Bot Bridge Worker Connection & Summon Controls
         LinearLayout bridgeCard = ZyroxStudioUi.createItemCard(ctx);
         bridgeCard.addView(createHorizontalHeader(ctx,
-                "COMPANION BOT BRIDGE WORKER (MINEFLAYER TCP)",
+                "CONNECT BOT TO YOUR WORLD",
                 botSnap.state.badgeText,
                 botSnap.state == BotConnectionState.ERROR));
 

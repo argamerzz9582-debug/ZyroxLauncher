@@ -124,7 +124,7 @@ public class ContentManagerFragment extends Fragment {
         tabRow.addView(btnFpsBoost, ZyroxStudioUi.spacedParam(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 5)));
 
-        Button btnScanPool = ZyroxStudioUi.createSecondaryButton(ctx, "Scan & Pool", true);
+        Button btnScanPool = ZyroxStudioUi.createSecondaryButton(ctx, "Check & Clean Up", true);
         btnScanPool.setOnClickListener(v -> runConflictScanAndPoolDedup());
         tabRow.addView(btnScanPool, ZyroxStudioUi.spacedParam(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 6)));
@@ -363,8 +363,8 @@ public class ContentManagerFragment extends Fragment {
         if (warningsCount > 0) header += " • " + warningsCount + " note(s)";
         if (mActiveKind == TabKind.SHADER_PACKS) {
             header += mHasShaderMod
-                    ? " • Iris/Oculus detected (use LTW/Zink renderer)"
-                    : " • Install Iris/Oculus + use LTW/Zink renderer";
+                    ? " • Iris/Oculus detected (switch to a shader-compatible graphics mode in Settings)"
+                    : " • Install Iris/Oculus & switch to a shader-compatible graphics mode in Settings";
         } else if (mActiveKind == TabKind.DATAPACKS && mSelectedDatapackWorld != null) {
             header += " • World: " + mSelectedDatapackWorld.getName();
         }
@@ -411,7 +411,8 @@ public class ContentManagerFragment extends Fragment {
                         ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 4)));
             }
 
-            Button btnDel = ZyroxStudioUi.createDangerButton(ctx, "Remove", true);
+            Button btnDel = ZyroxStudioUi.createDangerButton(
+                    ctx, mActiveKind == TabKind.CONFIGS ? "Reset" : "Remove", true);
             btnDel.setOnClickListener(v -> confirmDeleteFile(item.name, item.file, item.sizeBytes));
             row.addView(btnDel, ZyroxStudioUi.spacedParam(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 5)));
@@ -645,7 +646,7 @@ public class ContentManagerFragment extends Fragment {
         final Instance inst = mInstance;
         if (inst == null) return;
         Toast.makeText(requireContext(),
-                "Scanning mod graph & deduplicating shared .zyrox_pool…",
+                "Checking mods for problems and cleaning up duplicate files…",
                 Toast.LENGTH_SHORT).show();
         MojoApplication.sExecutorService.execute(() -> {
             final ModMetadataParser.SimulationReport sim =
@@ -659,15 +660,15 @@ public class ContentManagerFragment extends Fragment {
             final InstanceContentManager.PoolStats finalPool = poolStats;
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
-                String poolSummary = "\n\nGlobal Shared Mod Pool (.zyrox_pool):\n• "
-                        + finalPool.uniqueBlobs + " unique mod archive(s) ("
+                String poolSummary = "\n\nDuplicate Mod Cleanup:\n• "
+                        + finalPool.uniqueBlobs + " unique mod file(s) ("
                         + ZyroxStudioUi.formatBytes(finalPool.totalPoolBytes) + ")"
                         + (finalPool.deduplicatedFiles > 0
-                            ? "\n• Deduplicated " + finalPool.deduplicatedFiles + " file(s) — saved "
+                            ? "\n• Cleaned up " + finalPool.deduplicatedFiles + " duplicate copy/copies — saved "
                                 + ZyroxStudioUi.formatBytes(finalPool.savedBytes)
-                            : "\n• Zero duplicate copies wasting disk space.");
+                            : "\n• No duplicate mod copies wasting storage.");
                 AlertDialog.Builder b = new AlertDialog.Builder(requireContext())
-                        .setTitle("Mod Simulator & Shared Pool")
+                        .setTitle("Check & Clean Up")
                         .setMessage(sim.buildHumanSummary() + poolSummary)
                         .setNegativeButton(android.R.string.ok, null);
                 if (sim.canAutoFix()) {

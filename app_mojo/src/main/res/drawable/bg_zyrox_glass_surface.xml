@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Zyrox High-Contrast 2-Layer Liquid Glass Surface:
-     Layer 1: #660B0F17 WCAG dark contrast scrim for snow/desert/shader legibility
+     Layer 1: #AD0B0F17 WCAG dark contrast scrim for snow/desert/shader legibility
      Layer 2: Top-to-bottom specular border highlight (#4DFFFFFF -> #0DFFFFFF) + refractive dome -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Layer 1: Outer Specular Border Gradient (#4DFFFFFF top -> #0DFFFFFF bottom) -->
@@ -14,14 +14,14 @@
             <corners android:radius="14dp" />
         </shape>
     </item>
-    <!-- Layer 2: Inset High-Contrast Dark Scrim (#660B0F17) -->
+    <!-- Layer 2: Inset High-Contrast Dark Scrim (#AD0B0F17) -->
     <item
         android:left="1.1dp"
         android:top="1.1dp"
         android:right="1.1dp"
         android:bottom="1.1dp">
         <shape android:shape="rectangle">
-            <solid android:color="#660B0F17" />
+            <solid android:color="#AD0B0F17" />
             <corners android:radius="13dp" />
         </shape>
     </item>

@@ -19,7 +19,7 @@
             android:layout_marginEnd="8dp"
             android:ems="10"
             android:hint="@string/pvc_jvmArgs"
-            android:inputType="textPersonName"
+            android:inputType="textNoSuggestions"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -33,31 +33,55 @@
             android:layout_marginEnd="8dp"
             android:ems="10"
             android:hint="@string/pvc_gameDirectory"
-            android:inputType="textPersonName"
+            android:inputType="textNoSuggestions"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/pvc_jvmArgs" />
+
+        <TextView
+            android:id="@+id/pvc_javaVm_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
+            android:text="Java version"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/pvc_customDir" />
 
         <Spinner
             android:id="@+id/pvc_javaVm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="2dp"
             android:layout_marginEnd="8dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/pvc_customDir" />
+            app:layout_constraintTop_toBottomOf="@+id/pvc_javaVm_label" />
+
+        <TextView
+            android:id="@+id/pvc_renderer_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
+            android:text="Graphics engine"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/pvc_javaVm" />
 
         <Spinner
             android:id="@+id/pvc_renderer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="2dp"
             android:layout_marginEnd="8dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/pvc_javaVm" />
+            app:layout_constraintTop_toBottomOf="@+id/pvc_renderer_label" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

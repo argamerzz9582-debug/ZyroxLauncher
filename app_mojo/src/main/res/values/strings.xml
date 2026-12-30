@@ -52,8 +52,8 @@
     <string name="mcl_setting_subtitle_use_surface_view">May help performance in GPU bound scenarios.</string>
     <string name="mcl_setting_title_ignore_notch">Ignore notch</string>
     <string name="mcl_setting_subtitle_ignore_notch">Ignores the notch and extends the screen under it.\nGives you a more immersive experience.</string>
-    <string name="mcl_setting_title_resolution_scaler">Resolution Scaler</string>
-    <string name="mcl_setting_subtitle_resolution_scaler">Allows you to decrease the game resolution. 100% is full resolution.</string>
+    <string name="mcl_setting_title_resolution_scaler">Picture sharpness (Resolution)</string>
+    <string name="mcl_setting_subtitle_resolution_scaler">Lower this (e.g. 75%) for smoother FPS on older phones. 100% is sharpest.</string>
     <string name="mcl_setting_title_longpresstrigger">Trigger long press delay</string>
     <string name="mcl_setting_subtitle_longpresstrigger">Change long press trigger delay for destroying blocks and dropping items.</string>
     <string name="mcl_setting_title_buttonscale">Control buttons scaling</string>
@@ -62,7 +62,7 @@
     <string name="mcl_setting_subtitle_mousescale">Change the size of the virtual mouse.</string>
     <string name="mcl_setting_title_javaargs">JVM Launch arguments</string>
     <string name="mcl_setting_subtitle_javaargs">Be careful, this may make game crash if modified without knowledge.</string>
-    <string name="mcl_setting_category_renderer">Renderer</string>
+    <string name="mcl_setting_category_renderer">Graphics engine</string>
     <string name="mcl_setting_renderer_gles2_4">GL4ES (OpenGL ES 2) - 1.21.4 and lower</string>
     <string name="mcl_setting_renderer_ltw">LTW (OpenGL ES 3) - 1.17+ only</string>
     <string name="mcl_setting_renderer_vulkan_zink">Zink (Vulkan) - all versions</string>
@@ -74,8 +74,8 @@
     <string name="mcl_setting_veroption_snapshot">Snapshot</string>
     <string name="mcl_setting_veroption_oldalpha">Old-alpha</string>
     <string name="mcl_setting_veroption_oldbeta">Old-beta</string>
-    <string name="mcl_setting_java_sandbox">Sandbox .jar execution</string>
-    <string name="mcl_setting_java_sandbox_subtitle">Control the availability of the sandbox security manager when executing a .jar file.</string>
+    <string name="mcl_setting_java_sandbox">Protect device when running mods (.jar)</string>
+    <string name="mcl_setting_java_sandbox_subtitle">Recommended ON. Limits what mod installers can access on your phone.</string>
     <string name="mcl_version_clone">Clone</string>
 
     <!-- Global strings -->
@@ -97,7 +97,7 @@
     <!-- MainActivity: strings -->
     <string name="mcn_exit_title">Application/Game exited with code %d, check latestlog.txt for more details.</string>
     <string name="mcn_abort_title">Application/Game aborted, check latestlog.txt for more information</string>
-    <string name="mcn_exit_confirm">Are you sure want to force close?</string>
+    <string name="mcn_exit_confirm">Force close Minecraft? Any unsaved world progress may be lost.</string>
     <string name="mcn_check_fail_vulkan_support">Zink (Vulkan) renderer is not supported on this device!</string>
 
     <!-- MainActivity: Control buttons -->
@@ -130,7 +130,7 @@
     <string name="import_control_import_button">import controls</string>
     <string name="import_control_verifying_file">File is being verified, please wait and try again…</string>
     <string name="import_control_invalid_name">Invalid name or file already exists</string>
-    <string name="import_control_done">Importation done</string>
+    <string name="import_control_done">Controls imported</string>
     <!--
     <string name="control_more3"></string>
     <string name="control_more4"></string>
@@ -211,12 +211,12 @@
     <string name="preference_experimental_description">Use things there with consideration, no support</string>
     <string name="preference_sustained_performance_title">Enable sustained performance mode</string>
     <string name="preference_sustained_performance_description">Limit thermal throttling by limiting peak performance.</string>
-    <string name="preference_force_vsync_title">Force enable VSync</string>
-    <string name="preference_force_vsync_description">Limit thermal throttling by limiting peak performance.</string>
+    <string name="preference_force_vsync_title">Sync frame rate to screen (VSync)</string>
+    <string name="preference_force_vsync_description">Reduces screen tearing and stuttering. May add slight touch delay.</string>
     <string name="preference_use_angle_title">Use ANGLE</string>
     <string name="preference_use_angle_description">Allows using ANGLE instead of the system driver. Can fix graphical issues with mods on some GPUs</string>
     <string name="preference_force_english_title">Force language to English</string>
-    <string name="preference_force_english_description">Allows you to see original strings, as intended by developers. Requires a restart.</string>
+    <string name="preference_force_english_description">Shows the launcher in English instead of your device language. Restart required.</string>
     <string name="preference_edit_controls_title">Edit custom controls</string>
     <string name="preference_edit_controls_summary">Tweak the control scheme to fit your needs.</string>
 
@@ -228,7 +228,7 @@
     <string name="preference_gyro_invert_x_axis_description">Invert the horizontal axis.</string>
     <string name="preference_gyro_invert_y_axis_description">Invert the vertical axis.</string>
     <string name="preference_gyro_smoothing_title">Enable gyroscope smoothing</string>
-    <string name="preference_gyro_smoothing_description">Reduce jitter in exchange of latency.</string>
+    <string name="preference_gyro_smoothing_description">Makes motion aiming smoother, with a tiny delay.</string>
 
     <string name="preference_back_title">Back to the last screen</string>
     <string name="unnamed">Unnamed</string>
@@ -273,8 +273,8 @@
     <string name="preference_gyro_sensitivity_title">Gyroscope controls sensitivity</string>
     <string name="preference_gyro_sensitivity_description">Adjust the sensitivity of gyroscope controls.</string>
     <string name="toast_turn_on_gyro">Enable gyroscope controls first to use this!</string>
-    <string name="preference_gyro_sample_rate_title">Gyroscope sampling rate</string>
-    <string name="preference_gyro_sample_rate_description">If you have performance issues with gyroscope controls, increase this.</string>
+    <string name="preference_gyro_sample_rate_title">Motion sensor delay (ms)</string>
+    <string name="preference_gyro_sample_rate_description">Higher values reduce lag and battery use, but feel less responsive.</string>
     <string name="microsoft_login_retry_later">Too many requests, please try again later.</string>
     <string name="microsoft_login_generic">Error: %s</string>
     <string name="storage_required">Zyrox Launcher requires external storage to be attached. Please reconnect it and restart the app.</string>
@@ -294,8 +294,8 @@
 
     <string name="preference_controller_map_wiped">The controller config has been wiped.</string>
     <string name="preference_category_controller_settings">Controller settings</string>
-    <string name="preference_wipe_controller_title">Reset controller mapping</string>
-    <string name="preference_wipe_controller_description">Allows you to remap the controller buttons.</string>
+    <string name="preference_wipe_controller_title">Reset controller buttons to default</string>
+    <string name="preference_wipe_controller_description">Clears all your custom controller bindings and restores defaults.</string>
     <string name="preference_deadzone_scale_title">Joystick deadzone scale</string>
     <string name="preference_deadzone_scale_description">Increase it if the joystick drifts.</string>
 
@@ -376,7 +376,7 @@
     <string name="notif_download_finished_desc">Click here to start it!</string>
     <string name="preference_category_gestures">Gestures</string>
     <string name="preference_category_buttons">Buttons</string>
-    <string name="preference_category_experimental_settings">Experimental fuckury</string>
+    <string name="preference_category_experimental_settings">Experimental (Use with Caution)</string>
     <string name="preference_category_java_tweaks">Java Tweaks</string>
     <string name="preference_category_main_categories">Categories</string>
     <string name="preference_category_miscellaneous">Miscellaneous settings</string>
@@ -461,7 +461,7 @@
     <string name="newerdl_downloading_files_count">Downloading files… (%d/%d, %.2f MB/s)</string>
     <string name="newerdl_downloading_files_size">Downloading files… (%.2f/%.2f MB, %.2f MB/s)</string>
     <string name="preference_verify_game_files_title">Verify game files</string>
-    <string name="preference_verify_game_files_description">Verify downloaded game files against the checksum and size set in the metadata. Metadata JSON files are verified regardless of this setting.</string>
+    <string name="preference_verify_game_files_description">Checks downloaded game files are not broken or corrupted.</string>
     <string name="preference_go_vroom_title">Fast game startup</string>
     <string name="preference_go_vroom_description">Don\'t verify file checksums upon sequential restarts. Makes the game start-up very fast.</string>
     <string name="vml_fail_load_runtime">Failed to load the Java virtual machine: %s</string>
@@ -505,7 +505,7 @@
     <string name="migration_progress_copying">Copying %1s</string>
     <string name="migration_progress_warning_title">Data Migration</string>
     <string name="migration_progress_warning_summary">You\'re going to launch a data migration process. This process will copy all selected launcher\'s instances and control maps to the current app installation. All conflicting files will be OVERWRITTEN! Consider making backups. You have been warned.</string>
-    <string name="migration_progress_space">Your device does not have enough space for data migration. Free minimum $%1l MB or greater to continue.</string>
+    <string name="migration_progress_space">Your device does not have enough space for data migration. Free up at least %1$d MB of storage space to continue.</string>
     <string name="migration_notice">Looks like you have already used this application in the past. You can import old launcher installation data from miscellaneous settings.</string>
     <string name="preference_alsoft_opensl_title">Forcefully use OpenSL for audio</string>
     <string name="preference_alsoft_opensl_summary">Forcefully enables OpenSL backend in ALSoft instead of Oboe. Can fix audio capture issues on some devices. Disable if you see audio playback/capture issues</string>
@@ -541,8 +541,8 @@
     <string name="mjdl_download_error_subtitle">Download failed. Check your internet connection and make sure that you have enough free disk space.</string>
     <string name="mjdl_download_error_subtitle_2">File verification failed. Please try again. If this is a modded version, please try reinstalling. Otherwise, if this error keeps happening, contact us on GitHub or on Discord.</string>
     <string name="bta_configuring">Configuring BTA…</string>
-    <string name="pref_blocklist_disable_title">Disable server blocklist</string>
-    <string name="pref_blocklist_disable_description">Prevent the MC server blocklist from loading. This allows you to play on blocked servers (like 6b6t.org)</string>
+    <string name="pref_blocklist_disable_title">Allow blocked servers</string>
+    <string name="pref_blocklist_disable_description">Lets you join servers Mojang blocked for safety or policy reasons. Keep off unless you trust the server.</string>
     <string name="driver_default_name">Built-in driver</string>
     <string name="driver_default_extra_name">Zyrox Launcher</string>
     <string name="driver_config_title">Installed Drivers</string>

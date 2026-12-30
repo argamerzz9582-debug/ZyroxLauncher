@@ -4,7 +4,7 @@
 
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
-            <solid android:color="#14D4DCE7" />
+            <solid android:color="#660B1222" />
             <stroke android:width="1dp" android:color="#42F2F8FF" />
             <corners android:radius="13dp" />
         </shape>
@@ -14,11 +14,17 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
+                    <solid android:color="#B8121E36" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
                     <gradient
                         android:angle="270"
-                        android:startColor="#50E5F0FE"
-                        android:centerColor="#329ABFF4"
-                        android:endColor="#44B9D4F9" />
+                        android:startColor="#3CE5F0FE"
+                        android:centerColor="#1E9ABFF4"
+                        android:endColor="#2CB9D4F9" />
                     <stroke android:width="1.3dp" android:color="#FAF7FAFF" />
                     <corners android:radius="13dp" />
                 </shape>
@@ -36,11 +42,17 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
+                    <solid android:color="#AD111C32" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
                     <gradient
                         android:angle="270"
-                        android:startColor="#46E3EFFE"
-                        android:centerColor="#2A94BCF3"
-                        android:endColor="#3CB3D0F8" />
+                        android:startColor="#32E3EFFE"
+                        android:centerColor="#1894BCF3"
+                        android:endColor="#28B3D0F8" />
                     <stroke android:width="1.25dp" android:color="#F2F5F9FF" />
                     <corners android:radius="13dp" />
                 </shape>
@@ -55,11 +67,21 @@
     </item>
 
     <item android:state_focused="true">
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#3AEBF4FE" android:endColor="#28BBD5F8" />
-            <stroke android:width="1.6dp" android:color="#FFFAFCFF" />
-            <corners android:radius="13dp" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#A80D1628" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270" android:startColor="#2EEBF4FE" android:endColor="#1CBBD5F8" />
+                    <stroke android:width="1.6dp" android:color="#FFFAFCFF" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 
     <!-- Default: Ultra-Sheer Starlight Pearl Crystal Glass -->
@@ -74,11 +96,17 @@
             </item>
             <item android:left="0.8dp" android:top="0.8dp" android:right="0.8dp" android:bottom="0.8dp">
                 <shape android:shape="rectangle">
+                    <solid android:color="#9E0B1222" />
+                    <corners android:radius="12.2dp" />
+                </shape>
+            </item>
+            <item android:left="0.8dp" android:top="0.8dp" android:right="0.8dp" android:bottom="0.8dp">
+                <shape android:shape="rectangle">
                     <gradient
                         android:angle="270"
-                        android:startColor="#2CF5F9FF"
-                        android:centerColor="#16E5EEFB"
-                        android:endColor="#22C9DCF8" />
+                        android:startColor="#28F5F9FF"
+                        android:centerColor="#0EE5EEFB"
+                        android:endColor="#1EC9DCF8" />
                     <stroke android:width="1.1dp" android:color="#C8F2F8FF" />
                     <corners android:radius="12.2dp" />
                 </shape>

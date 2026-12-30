@@ -15,6 +15,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -74,17 +75,21 @@ public class WorldManagerFragment extends Fragment {
         LinearLayout root = ZyroxStudioUi.createGlassScreenRoot(ctx);
         LinearLayout panel = root.findViewById(android.R.id.content);
 
+        mHeaderSummary = ZyroxStudioUi.createSubtitle(ctx, "Scanning instance saves...");
+        mHeaderSummary.setPadding(0, 0, 0, ZyroxStudioUi.dp(ctx, 6));
+        panel.addView(mHeaderSummary, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        HorizontalScrollView barScroll = new HorizontalScrollView(ctx);
+        barScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
-        mHeaderSummary = ZyroxStudioUi.createSubtitle(ctx, "Scanning instance saves...");
-        bar.addView(mHeaderSummary, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
         Button btnShots = ZyroxStudioUi.createPrimaryButton(ctx, "Screenshots");
         btnShots.setOnClickListener(v -> Tools.swapFragment(
                 requireActivity(), ScreenshotGalleryFragment.class, ScreenshotGalleryFragment.TAG, null));
-        bar.addView(btnShots, ZyroxStudioUi.spacedParam(ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 6)));
+        bar.addView(btnShots, ZyroxStudioUi.spacedParam(ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), 0));
 
         Button btnImport = ZyroxStudioUi.createSecondaryButton(ctx, "Import ZIP", true);
         btnImport.setOnClickListener(v -> mImportWorldLauncher.launch(new String[]{"*/*"}));
@@ -114,7 +119,8 @@ public class WorldManagerFragment extends Fragment {
         btnRefresh.setOnClickListener(v -> refreshWorlds());
         bar.addView(btnRefresh, ZyroxStudioUi.spacedParam(ViewGroup.LayoutParams.WRAP_CONTENT, ZyroxStudioUi.dp(ctx, 34), ZyroxStudioUi.dp(ctx, 6)));
 
-        panel.addView(bar);
+        barScroll.addView(bar);
+        panel.addView(barScroll);
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.setFillViewport(true);
@@ -152,7 +158,7 @@ public class WorldManagerFragment extends Fragment {
 
     private void scanAndJoinLocalLanWorld() {
         final Context ctx = requireContext();
-        Toast.makeText(ctx, "Scanning local Wi-Fi (224.0.2.60:4445) for LAN worlds…",
+        Toast.makeText(ctx, "Scanning local Wi-Fi for LAN worlds…",
                 Toast.LENGTH_SHORT).show();
         MojoApplication.sExecutorService.execute(() -> {
             final List<git.artdeell.mojo.servers.ServerPinger.LanWorldEntry> found =
@@ -347,7 +353,7 @@ public class WorldManagerFragment extends Fragment {
             meta.addView(ZyroxStudioUi.createSubtitle(ctx, detail));
             row.addView(meta, mLp);
 
-            Button btnNbt = ZyroxStudioUi.createSecondaryButton(ctx, "NBT", true);
+            Button btnNbt = ZyroxStudioUi.createSecondaryButton(ctx, "Settings", true);
             btnNbt.setEnabled(w.integrity != WorldManager.Integrity.CORRUPT);
             btnNbt.setOnClickListener(v -> openLevelDatEditor(w));
             row.addView(btnNbt, ZyroxStudioUi.spacedParam(
@@ -404,13 +410,13 @@ public class WorldManagerFragment extends Fragment {
         int pad = ZyroxStudioUi.dp(ctx, 18);
         form.setPadding(pad, ZyroxStudioUi.dp(ctx, 10), pad, ZyroxStudioUi.dp(ctx, 6));
 
-        form.addView(ZyroxStudioUi.createSubtitle(ctx, "World Name (LevelName)"));
+        form.addView(ZyroxStudioUi.createSubtitle(ctx, "World Name"));
         final EditText nameInput = new EditText(ctx);
         nameInput.setSingleLine(true);
         nameInput.setText(cur.levelName.isEmpty() ? world.displayName : cur.levelName);
         form.addView(nameInput);
 
-        form.addView(ZyroxStudioUi.createSubtitle(ctx, "Gamemode (GameType + Player)"));
+        form.addView(ZyroxStudioUi.createSubtitle(ctx, "Game Mode"));
         final Spinner gmSpinner = new Spinner(ctx);
         String[] gmLabels = {"0 • Survival", "1 • Creative", "2 • Adventure", "3 • Spectator"};
         gmSpinner.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, gmLabels));
@@ -448,7 +454,7 @@ public class WorldManagerFragment extends Fragment {
         form.addView(seedRow);
 
         final CheckBox chkCheats = new CheckBox(ctx);
-        chkCheats.setText("Allow Cheats / Commands (allowCommands)");
+        chkCheats.setText("Allow Cheats & Commands");
         chkCheats.setChecked(cur.allowCommands);
         form.addView(chkCheats);
 
@@ -458,13 +464,13 @@ public class WorldManagerFragment extends Fragment {
         form.addView(chkHardcore);
 
         form.addView(ZyroxStudioUi.createSubtitle(ctx,
-                "Original level.dat is automatically backed up to level.dat_old before saving."));
+                "A safety backup is saved automatically before any change."));
         scroll.addView(form);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("Quick level.dat Editor • " + world.displayName)
+                .setTitle("World Settings • " + world.displayName)
                 .setView(scroll)
-                .setPositiveButton("Save level.dat", (d, w) -> {
+                .setPositiveButton("Save Changes", (d, w) -> {
                     final LevelDatNbtEditor.EditSpec spec = new LevelDatNbtEditor.EditSpec()
                             .setLevelName(nameInput.getText() != null ? nameInput.getText().toString() : null)
                             .setGameType(gmSpinner.getSelectedItemPosition())
